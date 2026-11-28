@@ -1570,18 +1570,175 @@
     function fillImportExample() {
       const t = document.getElementById('import-target').value;
       const d = getLocalDateString(new Date());
-      if (t === 'unidades') document.getElementById('import-raw-text').value = 'MB-2701\tAG-551-AA\tAutobomba\tEstación III\tEn servicio';
-      else if (t === 'novedades') document.getElementById('import-raw-text').value = `MB-2674 (101)\tEn servicio\t${d} 08:30\tRelevo sin novedad\tGuardia`;
-      else document.getElementById('import-raw-text').value = 'MB-2674 (101)\tLanza espuma\tExtinción\t2\tCajón 2\tOperativo\tOK';
+      if (t === 'unidades') {
+        document.getElementById('import-raw-text').value =
+          'ESTACION VII "FLORES"\t\t\t\t\n' +
+          'AUTOBOMBA\tIV-2639\t\t\t\n' +
+          'CISTERNA\tVW-9319\tRESERVA\t\t';
+      } else if (t === 'novedades') {
+        document.getElementById('import-raw-text').value = `MB-2674 (101)\tEn servicio\t${d} 08:30\tRelevo sin novedad\tGuardia`;
+      } else {
+        document.getElementById('import-raw-text').value = 'MB-2674 (101)\tLanza espuma\tExtinción\t2\tCajón 2\tOperativo\tOK';
+      }
     }
 
     function parseEstadoOperativo(txt) {
-      const s = (txt || '').toLowerCase();
-      if (s.includes('fuera') || s.includes('f/s')) return 'Fuera de servicio';
-      if (s.includes('taller')) return 'En taller';
+      const s = (txt || '').toLowerCase().trim();
+      if (!s) return 'En servicio';
       if (s.includes('reserva')) return 'Reserva';
+      if (s.includes('taller')) return 'En taller';
+      if (s.includes('fuera') || s.includes('f/s') || s.startsWith('f/')) return 'Fuera de servicio';
       if (s.includes('mant')) return 'Mantenimiento preventivo';
       return 'En servicio';
+    }
+
+    function normalizeTipoUnidad(rawTipo) {
+      const t = (rawTipo || '').trim();
+      if (!t) return 'Unidad';
+      const map = {
+        'AUTOBOMBA': 'Autobomba',
+        'CISTERNA': 'Cisterna',
+        'U. LIVIANA': 'Unidad Liviana',
+        'U.LIVIANA': 'Unidad Liviana',
+        'CUATRICICLO': 'Cuatriciclo',
+        'BICICLETA': 'Bicicleta',
+        'ZONDA': 'Unidad Zonda',
+        'HID.': 'Hidroelevador',
+        'HIDROELEVADOR': 'Hidroelevador',
+        'T. ILUMINACION': 'Torre de Iluminación',
+        'T.ILUMINACION': 'Torre de Iluminación',
+        'TOORE ILUMINACION': 'Torre de Iluminación',
+        'CAMIONETA': 'Camioneta',
+        'CAMION': 'Camión',
+        'BOTE SEM.': 'Bote Semirrígido',
+        'SEM. Y MOTOR': 'Semirrígido y Motor',
+        'BOTE': 'Bote',
+        'MOTOR': 'Motor',
+        'MINUBUS': 'Minibús',
+        'USINA': 'Usina',
+        'LOGISTICA': 'Logística',
+        'U.A.R.': 'U.A.R.',
+        'UNIDAD RESCATE': 'Unidad de Rescate',
+        'RESCATE': 'Unidad de Rescate',
+        'BOLSA INFABLE': 'Bolsa Inflable',
+        'EMBARCACION': 'Embarcación',
+        'TORNADO': 'Moto Tornado',
+        'PARTNER': 'Utilitario',
+        'RANGER': 'Camioneta',
+        'U. MEDICA': 'Unidad Médica',
+        'TRANSPORTE FORENSE': 'Transporte Forense'
+      };
+      return map[t.toUpperCase()] || t;
+    }
+
+    function isStationHeaderCell(val) {
+      const u = (val || '').toUpperCase().trim();
+      if (!u || u.startsWith('A/P')) return false;
+      return ['ESTACION', 'ESTACIÓN', 'DTO.', 'DTO ', 'O.C.O.B.', 'COMPAÑÍA', 'COMPANIA', 'URIP', 'DIV.', 'BRIGADA', 'K9'].some(k => u.includes(k));
+    }
+
+    function isIgnoredRowCell(val) {
+      const u = (val || '').toUpperCase().trim();
+      if (!u) return true;
+      return [
+        'DEPENDENCIA', 'DEPENDECIA', 'TOTAL GENERAL:', 'TOTAL GENERAL', 'TOTAL GRAL:', 'TOTAL GRAL.',
+        'TOTAL', 'TOTAL :', 'CONFECCIONO', 'CONFECCIONO:', 'CONFECCIONÓ', 'CONFECCION',
+        '08:00 A 20:00', '08:00 A 08:00', '20:00 A 08:00', 'OF. DE SERV.', 'OF. DE GDIA',
+        'OF DE GDIA', 'PRENSA', 'CHOFER:', 'N° DE POC', 'A/C', 'P.', 'CH.', 'P', 'CH', 'TIPO', 'UNIDAD', 'INTERNO'
+      ].includes(u);
+    }
+
+    function looksLikeUnitCode(val) {
+      const s = (val || '').trim();
+      if (!s || s.length < 2) return false;
+      if (isStationHeaderCell(s) || isIgnoredRowCell(s)) return false;
+      return /[A-Za-z]/.test(s) || /^\d{2,4}$/.test(s);
+    }
+
+    function parseCuartelSpreadsheetText(lines) {
+      const rows = lines.map(l => (l.includes('\t') ? l.split('\t') : (l.includes(';') ? l.split(';') : l.split(','))).map(c => c.trim()));
+      const maxCols = Math.max(...rows.map(r => r.length), 0);
+      const parsedUnits = [];
+      const parsedNovedades = [];
+      const nowIso = getLocalDateTimeInputString(document.getElementById('panel-date')?.value || getLocalDateString(new Date()), new Date());
+
+      const blockStarts = [];
+      for (let c = 0; c < maxCols; c++) {
+        let hasStation = false;
+        let hasCodes = 0;
+        for (let r = 0; r < rows.length; r++) {
+          const cell = rows[r][c] || '';
+          if (isStationHeaderCell(cell)) hasStation = true;
+          const nextCell = rows[r][c + 1] || '';
+          if (looksLikeUnitCode(nextCell)) hasCodes++;
+        }
+        if ((hasStation || hasCodes >= 2) && (blockStarts.length === 0 || c >= blockStarts[blockStarts.length - 1] + 4)) {
+          blockStarts.push(c);
+        }
+      }
+
+      const activeBlocks = blockStarts.length > 0 ? blockStarts : [0];
+      const currentBases = {};
+      activeBlocks.forEach(b => { currentBases[b] = 'Base General'; });
+
+      rows.forEach((r, rIdx) => {
+        activeBlocks.forEach((bCol, bIdx) => {
+          const c0 = r[bCol] || '';
+          const c1 = r[bCol + 1] || '';
+          const c2 = r[bCol + 2] || '';
+          const c3 = r[bCol + 3] || '';
+          const c4 = r[bCol + 4] || '';
+          const c5 = r[bCol + 5] || '';
+
+          if (isStationHeaderCell(c0)) { currentBases[bCol] = c0; return; }
+          if (isStationHeaderCell(c1)) { currentBases[bCol] = c1; return; }
+
+          if (looksLikeUnitCode(c1)) {
+            const est = parseEstadoOperativo(c2);
+            const extras = [c3, c4, c5].filter(Boolean).join(' | ');
+            const tempId = 'U-IMP-' + Date.now() + '-' + rIdx + '-' + bIdx;
+            parsedUnits.push({
+              id: tempId,
+              interno: c1,
+              patente: '',
+              tipo: normalizeTipoUnidad(c0),
+              base: currentBases[bCol],
+              estadoBase: est
+            });
+            if (c2 && (est === 'Fuera de servicio' || est === 'En taller' || c2.toUpperCase().includes('A/P') || c2.toUpperCase().includes('AFECTADO') || extras)) {
+              parsedNovedades.push({
+                id: 'NOV-IMP-' + Date.now() + '-' + rIdx + '-' + bIdx,
+                unitId: tempId,
+                _internoRef: c1,
+                estado: est,
+                disponible: est === 'En servicio' || est === 'Reserva',
+                fechaHora: nowIso,
+                motivo: extras ? `${c2} (${extras})` : c2,
+                operador: 'Parte Cuartel'
+              });
+            }
+            return;
+          }
+
+          if (bCol === 0 && looksLikeUnitCode(c0) && !isIgnoredRowCell(c0)) {
+            const hasExplicitBase = c3 && !['en servicio', 'reserva', 'fuera de servicio', 'f/s', 'en taller'].includes(c3.toLowerCase());
+            const est = parseEstadoOperativo(hasExplicitBase ? c4 : (c3 || c2));
+            const baseVal = hasExplicitBase ? c3 : currentBases[0];
+            const tipoVal = c2 && !['en servicio', 'reserva', 'fuera de servicio', 'f/s', 'en taller'].includes(c2.toLowerCase()) ? normalizeTipoUnidad(c2) : 'Unidad';
+            const tempId = 'U-IMP-' + Date.now() + '-' + rIdx;
+            parsedUnits.push({
+              id: tempId,
+              interno: c0,
+              patente: (c1 || '').toUpperCase(),
+              tipo: tipoVal,
+              base: baseVal,
+              estadoBase: est
+            });
+          }
+        });
+      });
+
+      return { parsedUnits, parsedNovedades };
     }
 
     function processPastedImport() {
@@ -1593,13 +1750,68 @@
       let count = 0;
 
       if (target === 'unidades') {
-        const parsed = lines.map((line, i) => {
-          const c = (line.includes('\t') ? line.split('\t') : (line.includes(';') ? line.split(';') : line.split(','))).map(x => x.trim());
-          return { id: 'U-IMP-' + Date.now() + '-' + i, interno: c[0], patente: (c[1] || '').toUpperCase(), tipo: c[2] || 'Unidad', base: c[3] || 'Base Central', estadoBase: parseEstadoOperativo(c[4]) };
-        }).filter(x => x.interno && x.interno.toLowerCase() !== 'interno');
-        units = mode === 'replace' ? parsed : [...units, ...parsed];
-        count = parsed.length;
-      } else if (target === 'novedades') {
+        const { parsedUnits, parsedNovedades } = parseCuartelSpreadsheetText(lines);
+        if (!parsedUnits.length) {
+          showToast('No se detectaron unidades válidas en el texto pegado');
+          return;
+        }
+
+        if (mode === 'replace') {
+          units = parsedUnits;
+          const idMap = new Map(units.map(u => [u.interno.toLowerCase(), u.id]));
+          const mappedNovs = parsedNovedades.map(n => ({
+            id: n.id,
+            unitId: idMap.get((n._internoRef || '').toLowerCase()) || n.unitId,
+            estado: n.estado,
+            disponible: n.disponible,
+            fechaHora: n.fechaHora,
+            motivo: n.motivo,
+            operador: n.operador
+          }));
+          novedades = [...novedades, ...mappedNovs];
+        } else {
+          const nowIso = getLocalDateTimeInputString(document.getElementById('panel-date')?.value || getLocalDateString(new Date()), new Date());
+          parsedUnits.forEach(p => {
+            const normKey = p.interno.replace(/\s+/g, ' ').trim().toLowerCase();
+            const existing = units.find(u => u.interno.replace(/\s+/g, ' ').trim().toLowerCase() === normKey);
+            if (existing) {
+              const prevEstado = existing.estadoBase;
+              existing.tipo = p.tipo || existing.tipo;
+              existing.base = p.base || existing.base;
+              if (p.patente) existing.patente = p.patente;
+              existing.estadoBase = p.estadoBase;
+              if (prevEstado !== p.estadoBase) {
+                novedades.push({
+                  id: 'NOV-IMP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                  unitId: existing.id,
+                  estado: p.estadoBase,
+                  disponible: p.estadoBase === 'En servicio' || p.estadoBase === 'Reserva',
+                  fechaHora: nowIso,
+                  motivo: `Actualización desde planilla (${prevEstado} → ${p.estadoBase})`,
+                  operador: 'Parte Cuartel'
+                });
+              }
+            } else {
+              units.push(p);
+            }
+          });
+          parsedNovedades.forEach(n => {
+            const normRef = (n._internoRef || '').replace(/\s+/g, ' ').trim().toLowerCase();
+            const targetUnit = units.find(u => u.interno.replace(/\s+/g, ' ').trim().toLowerCase() === normRef);
+            if (targetUnit) {
+              novedades.push({
+                id: n.id,
+                unitId: targetUnit.id,
+                estado: n.estado,
+                disponible: n.disponible,
+                fechaHora: n.fechaHora,
+                motivo: n.motivo,
+                operador: n.operador
+              });
+            }
+          });
+        }
+        count = parsedUnits.length;
         const dDef = document.getElementById('panel-date')?.value || getLocalDateString(new Date());
         const parsed = [];
         lines.forEach((line, i) => {
