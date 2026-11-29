@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CONTROL-NOVEDADES — Tablero Operativo</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #162032;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding: 16px;
+  }
+  .container { max-width: 1400px; margin: 0 auto; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+  }
+  header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.3px; }
+  header p { font-size: 0.85rem; color: var(--muted); }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+  }
+  button, label.btn {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s ease;
+  }
+  button:hover, label.btn:hover { background: #1d4ed8; }
+  button.secondary, label.btn.secondary {
+    background: #334155;
+    color: var(--text);
+  }
+  button.secondary:hover, label.btn.secondary:hover { background: #475569; }
+  input[type="file"] { display: none; }
+  input[type="search"], select {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.88rem;
+  }
+  input[type="search"] { min-width: 220px; }
+
+  .sheets-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .sheet-tab {
+    background: var(--panel);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sheet-tab.active {
+    background: var(--accent);
+    color: #082f49;
+    border-color: var(--accent);
+  }
+
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .kpi .label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; }
+  .kpi .value { font-size: 1.5rem; font-weight: 700; margin-top: 4px; color: var(--accent); }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .card h2 {
+    font-size: 1rem;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel-2);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+  }
+  th, td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #263349;
+    text-align: left;
+    white-space: nowrap;
+  }
+  th {
+    background: #0f172a;
+    color: #cbd5e1;
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+  }
+  tr:hover td { background: rgba(56, 189, 248, 0.06); }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+  .badge-ok { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+  .badge-warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+  .badge-crit { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+  .empty {
+    padding: 28px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>CONTROL-NOVEDADES — Tablero de Hojas Independientes</h1>
+      <p>Cada pestaña del libro Excel se procesa y visualiza por separado (sin mezclar filas ni totales entre hojas).</p>
+    </div>
+    <span id="statusBadge" class="badge badge-warn">Sin archivo cargado</span>
+  </header>
+
+  <div class="toolbar">
+    <label class="btn" for="excelInput">Importar Excel (.xlsx / .xls / .csv)</label>
+    <input type="file" id="excelInput" accept=".xlsx,.xls,.csv">
+    <button class="secondary" id="loadSampleBtn" type="button">Cargar ejemplo multi-hoja</button>
+    <button class="secondary" id="exportSheetBtn" type="button">Exportar hoja activa (.xlsx)</button>
+    <input type="search" id="searchInput" placeholder="Buscar en la hoja activa...">
+    <select id="filterColSelect"><option value="">Todas las columnas</option></select>
+  </div>
+
+  <div id="sheetsBar" class="sheets-bar"></div>
+
+  <div id="kpis" class="kpis"></div>
+
+  <div id="contentArea"></div>
+</div>
+
+<script>
+const STORAGE_KEY = "control_novedades_sheets_v1";
+
+// Estructura separada por nombre de hoja: { [sheetName]: Array<Object> }
+let sheetsData = {};
+let activeSheet = null;
+
+function normalizeRows(rawMatrix) {
+  if (!Array.isArray(rawMatrix) || rawMatrix.length === 0) return [];
+  const headerRow = rawMatrix[0].map((h, idx) => {
+    const clean = String(h ?? "").trim();
+    return clean || `Columna_${idx + 1}`;
+  });
+
+  const rows = [];
+  for (let i = 1; i < rawMatrix.length; i++) {
+    const r = rawMatrix[i];
+    if (!Array.isArray(r) || r.every(cell => cell === null || cell === undefined || String(cell).trim() === "")) {
+      continue;
+    }
+    const obj = {};
+    headerRow.forEach((colName, cIdx) => {
+      const val = r[cIdx];
+      obj[colName] = val === undefined || val === null ? "" : val;
+    });
+    rows.push(obj);
+  }
+  return rows;
+}
+
+function parseNumeric(val) {
+  if (typeof val === "number") return Number.isFinite(val) ? val : null;
+  if (typeof val !== "string") return null;
+  const cleaned = val.replace(/\$/g, "").replace(/\s+/g, "").replace(/\.(?=\d{3}(?:\D|$))/g, "").replace(",", ".");
+  if (cleaned === "" || Number.isNaN(Number(cleaned))) return null;
+  return Number(cleaned);
+}
+
+function getNumericColumns(rows) {
+  if (!rows.length) return [];
+  const cols = Object.keys(rows[0]);
+  return cols.filter(col => {
+    let validCount = 0;
+    let nonEmpty = 0;
+    for (const row of rows) {
+      const v = row[col];
+      if (v !== "" && v !== null && v !== undefined) {
+        nonEmpty++;
+        if (parseNumeric(v) !== null) validCount++;
+      }
+    }
+    return nonEmpty > 0 && validCount / nonEmpty >= 0.6;
+  });
+}
+
+function getStatusBadge(val) {
+  const s = String(val ?? "").toLowerCase();
+  if (!s) return "";
+  if (s.includes("ok") || s.includes("activo") || s.includes("normal") || s.includes("operativo") || s.includes("cumplido")) {
+    return `<span class="badge badge-ok">${escapeHtml(val)}</span>`;
+  }
+  if (s.includes("pend") || s.includes("observ") || s.includes("parcial") || s.includes("novedad")) {
+    return `<span class="badge badge-warn">${escapeHtml(val)}</span>`;
+  }
+  if (s.includes("baja") || s.includes("fuera") || s.includes("crit") || s.includes("venc") || s.includes("falta")) {
+    return `<span class="badge badge-crit">${escapeHtml(val)}</span>`;
+  }
+  return escapeHtml(val);
+}
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function setSheets(newSheetsMap, preferredSheet = null) {
+  sheetsData = newSheetsMap;
+  const names = Object.keys(sheetsData);
+  activeSheet = preferredSheet && sheetsData[preferredSheet] ? preferredSheet : (names[0] || null);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ sheetsData, activeSheet }));
+  } catch (_) {}
+  renderAll();
+}
+
+function getFilteredRows() {
+  if (!activeSheet || !sheetsData[activeSheet]) return [];
+  const rows = sheetsData[activeSheet];
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const colFilter = document.getElementById("filterColSelect").value;
+
+  if (!q) return rows;
+  return rows.filter(row => {
+    if (colFilter) {
+      return String(row[colFilter] ?? "").toLowerCase().includes(q);
+    }
+    return Object.values(row).some(v => String(v ?? "").toLowerCase().includes(q));
+  });
+}
+
+function renderSheetsBar() {
+  const bar = document.getElementById("sheetsBar");
+  const names = Object.keys(sheetsData);
+  if (!names.length) {
+    bar.innerHTML = "";
+    return;
+  }
+  bar.innerHTML = names.map(name => {
+    const count = sheetsData[name].length;
+    const isActive = name === activeSheet ? "active" : "";
+    return `<button type="button" class="sheet-tab ${isActive}" data-sheet="${escapeHtml(name)}">${escapeHtml(name)} (${count})</button>`;
+  }).join("");
+
+  bar.querySelectorAll(".sheet-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeSheet = btn.dataset.sheet;
+      document.getElementById("searchInput").value = "";
+      renderAll();
+    });
+  });
+}
+
+function renderFilterSelect(rows) {
+  const select = document.getElementById("filterColSelect");
+  const prev = select.value;
+  const cols = rows.length ? Object.keys(rows[0]) : [];
+  select.innerHTML = `<option value="">Todas las columnas</option>` +
+    cols.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+  if (cols.includes(prev)) select.value = prev;
+  else select.value = "";
+}
+
+function renderKpis(allRows, filteredRows) {
+  const kpisEl = document.getElementById("kpis");
+  if (!activeSheet) {
+    kpisEl.innerHTML = "";
+    return;
+  }
+  const numCols = getNumericColumns(allRows);
+  const cards = [
+    { label: "Hoja activa", value: activeSheet },
+    { label: "Registros en hoja", value: allRows.length },
+    { label: "Mostrando", value: filteredRows.length },
+    { label: "Columnas", value: allRows.length ? Object.keys(allRows[0]).length : 0 }
+  ];
+
+  numCols.slice(0, 2).forEach(col => {
+    const sum = filteredRows.reduce((acc, r) => acc + (parseNumeric(r[col]) ?? 0), 0);
+    cards.push({ label: `Total ${col}`, value: sum.toLocaleString("es-AR") });
+  });
+
+  kpisEl.innerHTML = cards.map(c => `
+    <div class="kpi">
+      <div class="label">${escapeHtml(c.label)}</div>
+      <div class="value">${escapeHtml(c.value)}</div>
+    </div>
+  `).join("");
+}
+
+function renderSheetView() {
+  const area = document.getElementById("contentArea");
+  if (!activeSheet || !sheetsData[activeSheet]) {
+    area.innerHTML = `<div class="card"><div class="empty">Importá un archivo Excel o cargá el ejemplo multi-hoja para ver cada pestaña por separado.</div></div>`;
+    return;
+  }
+
+  const allRows = sheetsData[activeSheet];
+  renderFilterSelect(allRows);
+  const filtered = getFilteredRows();
+  renderKpis(allRows, filtered);
+
+  if (!filtered.length) {
+    area.innerHTML = `<div class="card"><div class="empty">No hay registros que coincidan con el filtro en la hoja <strong>${escapeHtml(activeSheet)}</strong>.</div></div>`;
+    return;
+  }
+
+  const cols = Object.keys(filtered[0]);
+  const statusCol = cols.find(c => /estado|situacion|condicion|novedad|rubro/i.test(c));
+
+  let summaryHtml = "";
+  if (statusCol) {
+    const counts = {};
+    for (const r of filtered) {
+      const key = String(r[statusCol] ?? "").trim() || "(Sin dato)";
+      counts[key] = (counts[key] || 0) + 1;
+    }
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    summaryHtml = `
+      <div class="card" style="margin-bottom:14px;">
+        <h2>Resumen exclusivo de "${escapeHtml(activeSheet)}" por ${escapeHtml(statusCol)}</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>${escapeHtml(statusCol)}</th><th>Cantidad</th></tr></thead>
+            <tbody>
+              ${entries.map(([k, v]) => `<tr><td>${getStatusBadge(k)}</td><td><strong>${v}</strong></td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  const thead = `<thead><tr>${cols.map(c => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead>`;
+  const tbody = `<tbody>${filtered.map(row => `
+    <tr>${cols.map(c => {
+      const val = row[c];
+      if (c === statusCol) return `<td>${getStatusBadge(val)}</td>`;
+      return `<td>${escapeHtml(val)}</td>`;
+    }).join("")}</tr>
+  `).join("")}</tbody>`;
+
+  area.innerHTML = `
+    ${summaryHtml}
+    <div class="card">
+      <h2>Detalle de hoja: ${escapeHtml(activeSheet)}</h2>
+      <div class="table-wrap">
+        <table>${thead}${tbody}</table>
+      </div>
+    </div>
+  `;
+}
+
+function renderAll() {
+  const badge = document.getElementById("statusBadge");
+  const countSheets = Object.keys(sheetsData).length;
+  if (countSheets > 0) {
+    badge.className = "badge badge-ok";
+    badge.textContent = `${countSheets} hoja(s) cargada(s)`;
+  } else {
+    badge.className = "badge badge-warn";
+    badge.textContent = "Sin archivo cargado";
+  }
+  renderSheetsBar();
+  renderSheetView();
+}
+
+document.getElementById("excelInput").addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array" });
+  const parsed = {};
+  for (const name of wb.SheetNames) {
+    const matrix = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "" });
+    parsed[name] = normalizeRows(matrix);
+  }
+  setSheets(parsed);
+  e.target.value = "";
+});
+
+document.getElementById("loadSampleBtn").addEventListener("click", () => {
+  setSheets({
+    "Guardia_Turno_1": [
+      { Legajo: "10421", Personal: "Figueroa, S.", Destino: "Comando Operativo", Estado: "Operativo", Horas: 12 },
+      { Legajo: "10884", Personal: "Ramos, C.", Destino: "GER", Estado: "Operativo", Horas: 12 },
+      { Legajo: "11205", Personal: "Anis, J.", Destino: "EBEE", Estado: "Pendiente", Horas: 8 }
+    ],
+    "Flota_Moviles": [
+      { Movil: "101", Tipo: "Autobomba", Estado: "Operativo", Combustible_Pct: 85 },
+      { Movil: "232", Tipo: "Cisterna", Estado: "Novedad", Combustible_Pct: 40 },
+      { Movil: "945", Tipo: "Apoyo", Estado: "Fuera de servicio", Combustible_Pct: 15 }
+    ],
+    "Novedades_Diarias": [
+      { Fecha: "2026-11-29", Tipo: "Parte Diario", Detalle: "Control de dotaciones sin alteraciones", Estado: "Cumplido" },
+      { Fecha: "2026-11-29", Tipo: "Hidrologia", Detalle: "Monitoreo preventivo de sectores bajos", Estado: "Pendiente" }
+    ]
+  });
+});
+
+document.getElementById("exportSheetBtn").addEventListener("click", () => {
+  if (!activeSheet || !sheetsData[activeSheet]) return;
+  const rows = getFilteredRows();
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, activeSheet.slice(0, 31));
+  XLSX.writeFile(wb, `${activeSheet}_export.xlsx`);
+});
+
+document.getElementById("searchInput").addEventListener("input", renderSheetView);
+document.getElementById("filterColSelect").addEventListener("change", renderSheetView);
+
+// Restaurar sesión previa si existe
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+  if (saved?.sheetsData && Object.keys(saved.sheetsData).length) {
+    setSheets(saved.sheetsData, saved.activeSheet);
+  } else {
+    renderAll();
+  }
+} catch (_) {
+  renderAll();
+}
+</script>
+</body>
+</html>
