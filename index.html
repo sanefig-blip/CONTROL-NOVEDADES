@@ -18,6 +18,8 @@
     .sub-header-cyan { background-color: #06b6d4; color: #083344; }
     .badge-fs { background-color: #dc2626; color: #ffffff; padding: 2px 6px; border-radius: 3px; font-weight: 700; display: inline-block; cursor: pointer; }
     .badge-res { background-color: #16a34a; color: #ffffff; padding: 2px 6px; border-radius: 3px; font-weight: 700; display: inline-block; cursor: pointer; }
+    .badge-imp { background-color: #2563eb; color: #ffffff; padding: 2px 6px; border-radius: 3px; font-weight: 700; display: inline-block; }
+    .badge-fin { background-color: #475569; color: #ffffff; padding: 2px 6px; border-radius: 3px; font-weight: 700; display: inline-block; }
     .unit-ok { cursor: pointer; border-radius: 3px; padding: 1px 4px; }
     .unit-ok:hover, .badge-fs:hover, .badge-res:hover { outline: 2px solid #2563eb; }
     .grid-board { border-collapse: collapse; width: 100%; table-layout: fixed; background: #ffffff; }
@@ -229,12 +231,12 @@
         </div>
       </section>
 
-      <!-- VIEW 8: SERVICIOS DEL DIA (EDITABLE) -->
+      <!-- VIEW 8: SERVICIOS DEL DIA (EDITABLE + IMPLANTADO + NOVEDAD FINALIZADO) -->
       <section id="view-servicios" class="app-view hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-lg font-bold">Servicios del Día</h2>
-            <p class="text-xs text-slate-500">Cargá o editá coberturas, servicios preventivos, horario y móvil asignado.</p>
+            <p class="text-xs text-slate-500">Marcá servicios como Implantado o Novedad Finalizado, o cargá/editá coberturas.</p>
           </div>
           <button id="btnAddServicio" class="px-3 py-1.5 text-sm rounded-lg bg-blue-600 text-white font-semibold">+ Agregar Servicio</button>
         </div>
@@ -245,8 +247,8 @@
                 <th class="p-2 border">Servicio / Cobertura</th>
                 <th class="p-2 border">Dependencia / Móvil</th>
                 <th class="p-2 border">Horario</th>
-                <th class="p-2 border">Estado / Obs.</th>
-                <th class="p-2 border">Acciones</th>
+                <th class="p-2 border">Estado Operativo</th>
+                <th class="p-2 border">Acciones de Guardia</th>
               </tr>
             </thead>
             <tbody id="serviciosTableBody"></tbody>
@@ -344,8 +346,8 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
-    const dbRef = ref(db, "flota_tablero_rapido_v4");
-    const STORAGE_KEY = "control_flota_caba_tablero_rapido_v4";
+    const dbRef = ref(db, "flota_tablero_rapido_v5");
+    const STORAGE_KEY = "control_flota_caba_tablero_rapido_v5";
 
     const DEFAULT_DATA = {
       topRow1: [
@@ -404,7 +406,7 @@
     let searchTerm = "";
     let ignoreRemoteOnce = false;
     let editingTarget = null;
-    let sheetEditing = null; // { sheetKey, index, isNew }
+    let sheetEditing = null;
 
     function loadLocal() {
       try {
@@ -432,6 +434,12 @@
       saveLocal();
       ignoreRemoteOnce = true;
       set(dbRef, state).catch(() => {});
+    }
+
+    function addNovedadEntry(texto) {
+      const hora = new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+      state.novedades = state.novedades || [];
+      state.novedades.unshift({ id: Date.now() + Math.random(), texto: `[${hora}] ${texto}` });
     }
 
     function getAllBlocksWithRefs() {
@@ -503,6 +511,16 @@
       document.getElementById("kpiFS").textContent = fsCount;
     }
 
+    function renderServicioBadge(estado) {
+      if (estado === "implantado") {
+        return `<span class="badge-imp">IMPLANTADO</span>`;
+      }
+      if (estado === "finalizado") {
+        return `<span class="badge-fin">NOVEDAD FINALIZADO</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-xs font-semibold">PENDIENTE</span>`;
+    }
+
     function renderSheetTables() {
       document.getElementById("materialesTableBody").innerHTML = (state.materiales || []).length
         ? state.materiales.map((m, i) => `
@@ -536,18 +554,47 @@
 
       document.getElementById("serviciosTableBody").innerHTML = (state.servicios || []).length
         ? state.servicios.map((s, i) => `
-            <tr>
+            <tr class="${s.estado === 'finalizado' ? 'bg-slate-50 text-slate-500' : ''}">
               <td class="p-2 border font-semibold">${s.servicio || ""}</td>
               <td class="p-2 border">${s.asignado || ""}</td>
               <td class="p-2 border">${s.horario || ""}</td>
-              <td class="p-2 border">${s.obs || ""}</td>
-              <td class="p-2 border whitespace-nowrap">
-                <button data-sheet-edit="servicios|${i}" class="px-2 py-1 text-xs rounded bg-blue-50 text-blue-700 border border-blue-200 font-semibold">Editar</button>
-                <button data-sheet-del="servicios|${i}" class="px-2 py-1 text-xs rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold ml-1">Borrar</button>
+              <td class="p-2 border">
+                ${renderServicioBadge(s.estado)}
+                ${s.obs ? `<div class="text-xs text-slate-500 mt-1">${s.obs}</div>` : ""}
+              </td>
+              <td class="p-2 border whitespace-nowrap space-x-1">
+                <button type="button" data-srv-implantado="${i}" class="px-2 py-1 text-xs rounded bg-blue-600 text-white hover:bg-blue-700 font-semibold">Implantado</button>
+                <button type="button" data-srv-finalizado="${i}" class="px-2 py-1 text-xs rounded bg-slate-700 text-white hover:bg-slate-800 font-semibold">Novedad Finalizado</button>
+                <button type="button" data-sheet-edit="servicios|${i}" class="px-2 py-1 text-xs rounded bg-blue-50 text-blue-700 border border-blue-200 font-semibold">Editar</button>
+                <button type="button" data-sheet-del="servicios|${i}" class="px-2 py-1 text-xs rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Borrar</button>
               </td>
             </tr>
           `).join("")
         : `<tr><td colspan="5" class="p-3 border text-center text-slate-400">Sin servicios cargados. Usá "+ Agregar Servicio" o cargá un Excel.</td></tr>`;
+
+      document.querySelectorAll("[data-srv-implantado]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.srvImplantado);
+          const srv = state.servicios[idx];
+          if (!srv) return;
+          srv.estado = "implantado";
+          addNovedadEntry(`Servicio IMPLANTADO: ${srv.servicio || "Servicio"} (${srv.asignado || "Sin asignar"})`);
+          persistChange();
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll("[data-srv-finalizado]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.srvFinalizado);
+          const srv = state.servicios[idx];
+          if (!srv) return;
+          srv.estado = "finalizado";
+          addNovedadEntry(`NOVEDAD FINALIZADO — Servicio: ${srv.servicio || "Servicio"} (${srv.asignado || "Sin asignar"})`);
+          persistChange();
+          renderAll();
+        });
+      });
 
       document.querySelectorAll("[data-sheet-edit]").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -726,7 +773,6 @@
       openUnitModal({ sectionKey: first.sectionKey, blockIndex: first.blockIndex, unitIndex: -1, isNew: true, unit: { label: "", status: "ok" } });
     });
 
-    // Sheet row modal (materiales / personal / servicios)
     const SHEET_CONFIG = {
       materiales: {
         title: "Material",
@@ -788,7 +834,7 @@
         document.getElementById("sheetF3Input").value.trim(),
         document.getElementById("sheetF4Input").value.trim()
       ];
-      const obj = {};
+      const obj = isNew ? { estado: "pendiente" } : { ...(state[sheetKey]?.[index] || {}) };
       cfg.keys.forEach((k, idx) => { obj[k] = vals[idx]; });
 
       state[sheetKey] = state[sheetKey] || [];
@@ -899,12 +945,18 @@
             }
 
             if (sName.includes("servic")) {
-              nextState.servicios = rows.slice(1).filter(r => r.some(c => String(c || "").trim())).map(r => ({
-                servicio: String(r[0] || "").trim(),
-                asignado: String(r[1] || "").trim(),
-                horario: String(r[2] || "").trim(),
-                obs: String(r[3] || "").trim()
-              }));
+              nextState.servicios = rows.slice(1).filter(r => r.some(c => String(c || "").trim())).map(r => {
+                const obs = String(r[3] || "").trim();
+                const lower = obs.toLowerCase();
+                const estado = lower.includes("final") ? "finalizado" : lower.includes("implant") ? "implantado" : "pendiente";
+                return {
+                  servicio: String(r[0] || "").trim(),
+                  asignado: String(r[1] || "").trim(),
+                  horario: String(r[2] || "").trim(),
+                  obs,
+                  estado
+                };
+              });
               return;
             }
 
@@ -933,7 +985,6 @@
           });
 
           if (!hasFleetSheet || totalUnits === 0) {
-            // Preserve existing fleet blocks if only materials/personal/servicios sheets were imported
             nextState.topRow1 = state.topRow1;
             nextState.topRow2 = state.topRow2;
             nextState.topRow3 = state.topRow3;
@@ -1010,8 +1061,7 @@
     document.getElementById("btnAddNovedad").addEventListener("click", () => {
       const texto = prompt("Ingresá la novedad:");
       if (!texto) return;
-      state.novedades = state.novedades || [];
-      state.novedades.unshift({ id: Date.now(), texto });
+      addNovedadEntry(texto);
       persistChange();
       renderAll();
     });
@@ -1020,7 +1070,7 @@
       try {
         await set(dbRef, state);
         document.getElementById("syncStatus").textContent = "Sincronizado";
-        document.getElementById("importLog").textContent = "Datos guardados en Firebase (flota_tablero_rapido_v4).";
+        document.getElementById("importLog").textContent = "Datos guardados en Firebase (flota_tablero_rapido_v5).";
       } catch (err) {
         document.getElementById("importLog").textContent = "Error al sincronizar: " + err.message;
       }
