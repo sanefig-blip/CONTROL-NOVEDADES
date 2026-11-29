@@ -632,7 +632,7 @@
               <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Órdenes de Servicio, Coberturas y Eventos</span>
             </div>
             <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight mt-1">Servicios del Día de la Fecha</h2>
-            <p class="text-sm text-slate-500 mt-0.5">Autoridades de guardia, servicios prevencionales, fuentes/espejos de agua, eventos deportivos y dotaciones asignadas.</p>
+            <p class="text-sm text-slate-500 mt-0.5">Autoridades de guardia, servicios prevencionales, fuentes/espejos de agua, eventos deportivos y estados por puesto.</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5">
@@ -643,6 +643,13 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
               </svg>
               <span>Copiar Servicios</span>
+            </button>
+
+            <button type="button" onclick="exportServiciosWord()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Exportar Word (.doc)</span>
             </button>
 
             <label class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200 cursor-pointer transition-all">
@@ -1008,9 +1015,25 @@
           </div>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="serv-estado-op" class="block text-xs font-bold uppercase text-slate-600 mb-1">Estado del Servicio / Puesto *</label>
+            <select id="serv-estado-op" class="w-full text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+              <option value="pendiente">Sin implantar (Blanco)</option>
+              <option value="implantado">Implantado (Verde)</option>
+              <option value="novedad">Con Novedad (Amarillo)</option>
+              <option value="finalizado">Finalizado (Rojo)</option>
+            </select>
+          </div>
+          <div>
+            <label for="serv-novedad-txt" class="block text-xs font-bold uppercase text-slate-600 mb-1">Detalle de Novedad (si aplica)</label>
+            <input type="text" id="serv-novedad-txt" placeholder="Ej.: Relevo demorado / Sin novedad" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+        </div>
+
         <div>
           <label for="serv-titulo" class="block text-xs font-bold uppercase text-slate-600 mb-1">Título / Evento / Fuente *</label>
-          <input type="text" id="serv-titulo" required placeholder="Ej.: FUERZAS DE ORDEN URBANO (FUERZA-1) / BOCA VS GIMNASIA" class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          <input type="text" id="serv-titulo" required placeholder="Ej.: FUERZAS DE ORDEN URBANO (FUERZA-1) / PUESTO 1 - PLAZA..." class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1088,7 +1111,7 @@
         <button type="button" onclick="closeImportServiciosModal()" class="text-slate-400 hover:text-white">✕</button>
       </div>
       <div class="p-6 space-y-4">
-        <p class="text-xs text-slate-600">Pegá el texto completo del documento de Servicios del Día (o subí el <code>.docx</code> desde el botón superior). Detecta automáticamente Jefes de Guardia, Servicios Prevencionales, puestos 1..27 de Fuentes/Espejos de Agua y Eventos Deportivos.</p>
+        <p class="text-xs text-slate-600">Pegá el texto completo del documento de Servicios del Día (o subí el <code>.docx</code> desde el botón superior). Detecta automáticamente Jefes de Guardia, Servicios Prevencionales, puestos de Fuentes/Espejos de Agua con su QTH y personal, y Eventos Deportivos.</p>
         <textarea id="import-servicios-text" rows="10" placeholder="Pegá aquí el contenido del parte de Servicios del Día..." class="w-full text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl p-3"></textarea>
         <div class="flex justify-end gap-3">
           <button type="button" onclick="closeImportServiciosModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
@@ -1295,6 +1318,7 @@
     };
 
     const AVAILABLE_STATES = ['En servicio', 'Reserva'];
+    const NL = String.fromCharCode(10);
 
     let units = [];
     let novedades = [];
@@ -1495,61 +1519,101 @@
             id: 'SERV-01',
             fecha: f,
             categoria: 'Servicio Prevencional',
+            estadoOp: 'pendiente',
+            novedadTexto: '',
             os: '01 – O.S. 545/2026',
             titulo: 'SERVICIO PREVENCIONAL FUERZAS DE ORDEN URBANO (FUERZA-1)',
             qth: 'AV. ESPAÑA N° 1.717 (ESTACIÓN I “PUERTO MADERO”)',
             horario: 'Implantación: 07:00 Hs | Horario: 07:00 Hs a terminar',
             unidad: 'FZ-2665 de Estación III “BARRACAS”',
             dependencia: 'Estación VII “FLORES”',
-            personal: 'A CARGO: Bombero Calificado L.P. 36899 Fatima RODRIGUEZ. POC: 1133887539.\nCHOFER: Bombero Superior L.P. 29542 Walter TORRES. POC: 1155658030.'
+            personal: [
+              'A CARGO: Bombero Calificado L.P. 36899 Fatima RODRIGUEZ. POC: 1133887539.',
+              'CHOFER: Bombero Superior L.P. 29542 Walter TORRES. POC: 1155658030.'
+            ].join(NL)
           },
           {
             id: 'SERV-02',
             fecha: f,
             categoria: 'Servicio Prevencional',
+            estadoOp: 'pendiente',
+            novedadTexto: '',
             os: '02 – O.S. 9953/2026',
             titulo: 'SERVICIO BOMBEROS COBERTURA LUGAR DE INTERÉS (OBELISCO)',
             qth: 'Nodo de 9 de julio – Obelisco – Plazoleta del Monumento (ZONA III)',
             horario: 'Las 24 Hs (Turnos 08-16 / 16-00 / 00-08)',
             unidad: 'Ranger Int. 2121 de Estación VII “FLORES”',
             dependencia: 'Est. III / Est. X / Est. I',
-            personal: 'FISCALIZACIÓN:\n• 08:00 a 14:00 Hs: Subteniente L.P. 24314 German CARRIZO. POC: 1161924055 (Estación IV).\n• 14:00 a 20:00 Hs: A DESIGNAR (Estación I “PUERTO MADERO”).\n• 20:00 a 08:00 Hs: Jefa de Guardia Subcomandante Vanina GIUSTO.\n\nDOTACIONES:\n• 08:00 a 16:00 Hs (Est. III): Comb. B° Sup. L.P. 17004 Hugo GAMARRA (1133866449) | Chof. B° Cal. L.P. 58828 Joel MONTIEL (1130017007).\n• 16:00 a 00:00 Hs (Est. X): Comb. B° Cal. L.P. 187117 Jorge CASTRO NAVARRO (1169747832) | Chof. B° Cal. L.P. 58793 Sebastian IBARRA LOPEZ (1158537976).\n• 00:00 a 08:00 Hs (Est. I): Comb. B° Cal. L.P. 36776 Romina AREVALO (1111884338) | Chof. B° Cal. L.P. 56809 Nicolas CANO (1133877190).'
+            personal: [
+              'FISCALIZACIÓN:',
+              '• 08:00 a 14:00 Hs: Subteniente L.P. 24314 German CARRIZO. POC: 1161924055 (Estación IV).',
+              '• 14:00 a 20:00 Hs: A DESIGNAR (Estación I “PUERTO MADERO”).',
+              '• 20:00 a 08:00 Hs: Jefa de Guardia Subcomandante Vanina GIUSTO.',
+              '',
+              'DOTACIONES:',
+              '• 08:00 a 16:00 Hs (Est. III): Comb. B° Sup. L.P. 17004 Hugo GAMARRA (1133866449) | Chof. B° Cal. L.P. 58828 Joel MONTIEL (1130017007).',
+              '• 16:00 a 00:00 Hs (Est. X): Comb. B° Cal. L.P. 187117 Jorge CASTRO NAVARRO (1169747832) | Chof. B° Cal. L.P. 58793 Sebastian IBARRA LOPEZ (1158537976).',
+              '• 00:00 a 08:00 Hs (Est. I): Comb. B° Cal. L.P. 36776 Romina AREVALO (1111884338) | Chof. B° Cal. L.P. 56809 Nicolas CANO (1133877190).'
+            ].join(NL)
           },
           {
             id: 'SERV-03',
             fecha: f,
             categoria: 'Servicio Prevencional',
+            estadoOp: 'pendiente',
+            novedadTexto: '',
             os: '03 – EVENTO',
             titulo: 'EVENTO “MATE BA”',
             qth: 'Av. De Mayo intersección Bernardo de Yrigoyen',
             horario: 'Implantación: 10:30 hs | Horario: 11:00 a 19:00 hs',
             unidad: 'Sin unidad asignada',
             dependencia: 'Estación X “LUGANO”',
-            personal: 'Bombero Calificado L.P. 53920 German SUAREZ. POC: 1134040157.\nBombero Calificado L.P. 58782 Tomas GARCIA. POC: 1153832316.'
+            personal: [
+              'Bombero Calificado L.P. 53920 German SUAREZ. POC: 1134040157.',
+              'Bombero Calificado L.P. 58782 Tomas GARCIA. POC: 1153832316.'
+            ].join(NL)
           },
           {
             id: 'SERV-04',
             fecha: f,
             categoria: 'Fuentes y Espejos de Agua',
-            os: '04 – OPERATIVO (27 Puestos)',
-            titulo: 'DESPLIEGUE “FUENTES Y/O ESPEJOS DE AGUA” (Puestos 1 al 27)',
-            qth: 'Plazas, Parques, Rosedal, Planetario, Lago Regatas y Fuentes CABA',
-            horario: 'Puestos 1 a 21: 12:00 a 20:00 Hs | Puestos 22 a 27: 14:00 a 22:00 Hs',
-            unidad: 'Rangers Int. 2110, 2129, 2122, 2130 (c/Bote), 2132 (c/Bote)',
-            dependencia: 'Estaciones I a X y GER Saavedra / Caballito',
-            personal: 'FISCALIZACIÓN:\n• Estación II: Tte. L.P. 24409 Maximiliano MOLINA (1156528448).\n• Estación V: Subtte. L.P. 24318 Juan COSTANZO (1126193528).\n• Estación VIII: A DESIGNAR.\n\nPUESTOS DESTACADOS CON MÓVIL:\n• Puesto 4 (Flor de Irupé - Pque. Centenario): Ranger Int. 2110 (Est. V) - B° Cal. L.P. 35196 Luciano TORRES / B° Cal. L.P. 187083 Liz ACOSTA.\n• Puesto 16 (Rosedal Rectangular I/II): Ranger Int. 2129 (Est. VIII) - Subtte. L.P. 75588 Soledad LOMBARDI / B° Cal. L.P. 187101 Agustin BIANCHI.\n• Puesto 19 (Jean Mermoz): Ranger Int. 2122 (Est. IX) - B° Sup. L.P. 56869 Alejandro PEREZ / B° Cal. L.P. 25955 Maria RAMOS.\n• Puesto 20 (Lago Regatas): Ranger Int. 2130 GER Saavedra c/Bote (A DESIGNAR).\n• Puesto 21 (Patio Andaluz): Ranger Int. 2132 GER Caballito c/Bote (A DESIGNAR).'
+            estadoOp: 'pendiente',
+            novedadTexto: '',
+            os: 'PUESTO 4',
+            titulo: 'PUESTO 4 - FLOR DE IRUPÉ (PARQUE CENTENARIO)',
+            qth: 'Av. Díaz Vélez y Leopoldo Marechal (Parque Centenario)',
+            horario: '12:00 a 20:00 Hs',
+            unidad: 'Ranger Int. 2110 (Estación V)',
+            dependencia: 'Estación V “CMTE. GRAL. VAZQUEZ”',
+            personal: [
+              'DOTACIÓN: B° Cal. L.P. 35196 Luciano TORRES / B° Cal. L.P. 187083 Liz ACOSTA.',
+              'FISCALIZACIÓN: Subtte. L.P. 24318 Juan COSTANZO (1126193528).'
+            ].join(NL)
           },
           {
             id: 'SERV-05',
             fecha: f,
             categoria: 'Evento Deportivo',
+            estadoOp: 'pendiente',
+            novedadTexto: '',
             os: '01 – O.S. 10079/2026',
             titulo: 'ENCUENTRO FUTBOLÍSTICO - BOCA JUNIORS VS. GIMNASIA Y ESGRIMA (LP)',
             qth: 'Estadio ALBERTO J. ARMANDO - LA BOMBONERA - Calle BRANDSEN N° 805',
             horario: 'Implantación: 15:30 hs | Inicio: 20:30 hs',
             unidad: 'Dotación a pie / Comando',
             dependencia: 'Estación III “BARRACAS” (1 Comando + 9 Bomberos)',
-            personal: 'A CARGO: Teniente L.P. 24343 Emilio PEREYRA DOMINGORENA. POC: 1138945374.\n• B° Sup. L.P. 11381 Santiago SOSA (1133845771)\n• B° Sup. L.P. 16874 Agustín BALLART (1122491262)\n• B° Sup. L.P. 57866 Lucas LOPEZ (1123053692)\n• B° Cal. L.P. 35202 Luciano VERA RUIZ (1136260987)\n• B° Cal. L.P. 58834 Lourdes NOSTRO CASTAÑO (1154672834)\n• B° Cal. L.P. 58876 Paula VEGA (1130151430)\n• B° Cal. L.P. 58751 Thomas CABRERA (1162432257)\n• B° Cal. L.P. 58770 Sara ESCOBAR (1130988530)\n• B° Cal. L.P. 187167 Julia HEREÑU (1163241966)'
+            personal: [
+              'A CARGO: Teniente L.P. 24343 Emilio PEREYRA DOMINGORENA. POC: 1138945374.',
+              '• B° Sup. L.P. 11381 Santiago SOSA (1133845771)',
+              '• B° Sup. L.P. 16874 Agustín BALLART (1122491262)',
+              '• B° Sup. L.P. 57866 Lucas LOPEZ (1123053692)',
+              '• B° Cal. L.P. 35202 Luciano VERA RUIZ (1136260987)',
+              '• B° Cal. L.P. 58834 Lourdes NOSTRO CASTAÑO (1154672834)',
+              '• B° Cal. L.P. 58876 Paula VEGA (1130151430)',
+              '• B° Cal. L.P. 58751 Thomas CABRERA (1162432257)',
+              '• B° Cal. L.P. 58770 Sara ESCOBAR (1130988530)',
+              '• B° Cal. L.P. 187167 Julia HEREÑU (1163241966)'
+            ].join(NL)
           }
         ]
       };
@@ -2279,7 +2343,7 @@
         const st = getUnitStatusForDate(u, selectedDate);
         return [formatDisplayDate(selectedDate), u.interno, u.patente || '', u.tipo, u.base, st.estado, st.disponible ? 'SI' : 'NO', st.motivo.replace(/"/g, '""')].map(v => `"${v}"`).join(';');
       });
-      downloadCSVFile(`flota_${selectedDate}.csv`, [headers.join(';'), ...rows].join('\n'));
+      downloadCSVFile(`flota_${selectedDate}.csv`, [headers.join(';'), ...rows].join(NL));
     }
 
     function exportModeloFinalCSV() {
@@ -2295,14 +2359,14 @@
       });
       const headers = ['Fecha', 'Estacion / Base', 'Total', 'Para Servicio', 'No Disponibles'];
       const rows = [...baseMap.values()].sort((a, b) => compareBasesOperativo(a.base, b.base)).map(b => [formatDisplayDate(selectedDate), b.base, b.total, b.disp, b.noDisp].map(v => `"${v}"`).join(';'));
-      downloadCSVFile(`totales_flota_${selectedDate}.csv`, [headers.join(';'), ...rows].join('\n'));
+      downloadCSVFile(`totales_flota_${selectedDate}.csv`, [headers.join(';'), ...rows].join(NL));
     }
 
     function exportMaterialesCSV() {
       const uMap = new Map(units.map(u => [u.id, u]));
       const headers = ['Unidad', 'Material', 'Categoria', 'Cantidad', 'Ubicacion', 'Estado', 'Observaciones'];
       const rows = materiales.map(m => [m.unitId === 'PANOL' ? 'Pañol' : (uMap.get(m.unitId)?.interno || '-'), m.nombre, m.categoria, m.cantidad, m.ubicacion, m.estado, (m.obs || '').replace(/"/g, '""')].map(v => `"${v}"`).join(';'));
-      downloadCSVFile(`materiales_${getLocalDateString(new Date())}.csv`, [headers.join(';'), ...rows].join('\n'));
+      downloadCSVFile(`materiales_${getLocalDateString(new Date())}.csv`, [headers.join(';'), ...rows].join(NL));
     }
 
     function downloadCSVFile(filename, content) {
@@ -2355,7 +2419,7 @@
         });
       }
 
-      const textoFinal = lineas.join('\n');
+      const textoFinal = lineas.join(NL);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(textoFinal)
           .then(() => showToast('Parte de totales copiado al portapapeles'))
@@ -2398,13 +2462,13 @@
             const sheet = workbook.Sheets[sheetName];
             const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
             rows.forEach((r) => {
-              const line = r.map((cell) => String(cell ?? '').replace(/\r?\n/g, ' ').trim()).join('\t');
+              const line = r.map((cell) => String(cell ?? '').replace(/\r?\u000A/g, ' ').trim()).join('\t');
               if (line.replace(/\t/g, '').trim()) allLines.push(line);
             });
           });
 
           const ta = document.getElementById('import-raw-text');
-          if (ta) ta.value = allLines.join('\n');
+          if (ta) ta.value = allLines.join(NL);
           showToast(`Leído "${file.name}" (${workbook.SheetNames.length} hoja/s). Revisá y tocá Procesar e Importar.`);
         } catch (err) {
           console.error('Error leyendo planilla:', err);
@@ -2427,10 +2491,11 @@
       const t = document.getElementById('import-target').value;
       const d = getLocalDateString(new Date());
       if (t === 'unidades') {
-        document.getElementById('import-raw-text').value =
-          'ESTACION VII "FLORES"\t\t\t\t\n' +
-          'AUTOBOMBA\tIV-2639\t\t\t\n' +
-          'CISTERNA\tVW-9319\tRESERVA\t\t';
+        document.getElementById('import-raw-text').value = [
+          'ESTACION VII "FLORES"\t\t\t\t',
+          'AUTOBOMBA\tIV-2639\t\t\t',
+          'CISTERNA\tVW-9319\tRESERVA\t\t'
+        ].join(NL);
       } else if (t === 'novedades') {
         document.getElementById('import-raw-text').value = `MB-2674 (101)\tEn servicio\t${d} 08:30\tRelevo sin novedad\tGuardia`;
       } else {
@@ -2612,7 +2677,7 @@
       const target = document.getElementById('import-target').value;
       const mode = document.getElementById('import-mode').value;
       if (!raw) { showToast('Pegá primero los datos'); return; }
-      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const lines = raw.split(/\r?\u000A/).map(l => l.trim()).filter(Boolean);
       let count = 0;
 
       if (target === 'unidades') {
@@ -2891,9 +2956,9 @@
 
       let added = 0;
       blocks.forEach((blk, idx) => {
-        const lines = blk.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const lines = blk.split(/\r?\u000A/).map(l => l.trim()).filter(Boolean);
         const header = lines[0].replace(/\*/g, '').replace(/^REFERENTE\s*[-:]\s*/i, '').trim();
-        const body = lines.slice(1).join('\n');
+        const body = lines.slice(1).join(NL);
 
         let jerarquia = 'Efectivo';
         let lp = '-';
@@ -2927,7 +2992,7 @@
           direccion: '',
           ubicacion: '',
           diagnostico: diagLines.join(' '),
-          actualizaciones: actLines.join('\n'),
+          actualizaciones: actLines.join(NL),
           citaciones: citLines.join(' ')
         });
         added++;
@@ -2963,7 +3028,7 @@
         });
       }
 
-      const txt = out.join('\n').trim();
+      const txt = out.join(NL).trim();
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(txt).then(() => showToast('Parte de personal copiado')).catch(() => fallbackCopyText(txt));
       } else {
@@ -2974,6 +3039,74 @@
     // ==========================================
     // MÓDULO: SERVICIOS DEL DÍA DE LA FECHA
     // ==========================================
+    function getServicioStatusMeta(estadoOp) {
+      if (estadoOp === 'implantado') {
+        return {
+          label: 'IMPLANTADO',
+          cardCls: 'border-emerald-400 bg-emerald-50/40',
+          headerCls: 'bg-emerald-100/80 border-emerald-300',
+          pillCls: 'bg-emerald-600 text-white',
+          wordBg: '#dcfce7',
+          wordBorder: '#16a34a',
+          wordBadgeBg: '#16a34a',
+          wordBadgeColor: '#ffffff'
+        };
+      }
+      if (estadoOp === 'novedad') {
+        return {
+          label: 'CON NOVEDAD',
+          cardCls: 'border-amber-400 bg-amber-50/40',
+          headerCls: 'bg-amber-100/80 border-amber-300',
+          pillCls: 'bg-amber-500 text-slate-950',
+          wordBg: '#fef9c3',
+          wordBorder: '#ca8a04',
+          wordBadgeBg: '#eab308',
+          wordBadgeColor: '#0f172a'
+        };
+      }
+      if (estadoOp === 'finalizado') {
+        return {
+          label: 'FINALIZADO',
+          cardCls: 'border-rose-400 bg-rose-50/40',
+          headerCls: 'bg-rose-100/80 border-rose-300',
+          pillCls: 'bg-rose-600 text-white',
+          wordBg: '#fee2e2',
+          wordBorder: '#dc2626',
+          wordBadgeBg: '#dc2626',
+          wordBadgeColor: '#ffffff'
+        };
+      }
+      return {
+        label: 'A IMPLANTAR',
+        cardCls: 'border-slate-200/90 bg-white',
+        headerCls: 'bg-slate-50 border-slate-200',
+        pillCls: 'bg-slate-600 text-white',
+        wordBg: '#ffffff',
+        wordBorder: '#cbd5e1',
+        wordBadgeBg: '#475569',
+        wordBadgeColor: '#ffffff'
+      };
+    }
+
+    function changeServicioEstadoQuick(id, newEstado) {
+      const idx = serviciosList.findIndex(s => s.id === id);
+      if (idx === -1) return;
+      let novTxt = serviciosList[idx].novedadTexto || '';
+      if (newEstado === 'novedad') {
+        const resp = prompt('Ingresá el detalle de la novedad para este puesto:', novTxt);
+        if (resp === null) return;
+        novTxt = resp.trim();
+      }
+      serviciosList[idx] = {
+        ...serviciosList[idx],
+        estadoOp: newEstado,
+        novedadTexto: novTxt
+      };
+      saveData();
+      renderServicios();
+      showToast('Estado del puesto actualizado');
+    }
+
     function setServiciosCatFilter(cat) {
       serviciosCatFilter = cat;
       const mapBtn = {
@@ -3035,7 +3168,7 @@
       const filtered = dayServices.filter(s => {
         if (serviciosCatFilter !== 'all' && s.categoria !== serviciosCatFilter) return false;
         if (q) {
-          const blob = `${s.os} ${s.titulo} ${s.qth} ${s.horario} ${s.unidad} ${s.dependencia} ${s.personal}`.toLowerCase();
+          const blob = `${s.os} ${s.titulo} ${s.qth} ${s.horario} ${s.unidad} ${s.dependencia} ${s.personal} ${s.novedadTexto || ''}`.toLowerCase();
           if (!blob.includes(q)) return false;
         }
         return true;
@@ -3049,30 +3182,36 @@
       }
 
       container.innerHTML = filtered.map(s => {
+        const stMeta = getServicioStatusMeta(s.estadoOp);
         let badgeCls = 'bg-blue-600 text-white';
         if (s.categoria === 'Fuentes y Espejos de Agua') badgeCls = 'bg-cyan-600 text-white';
         else if (s.categoria === 'Evento Deportivo') badgeCls = 'bg-emerald-600 text-white';
 
-        return `<div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        return `<div class="rounded-2xl border-2 ${stMeta.cardCls} shadow-sm overflow-hidden transition-all">
+          <div class="px-5 py-3.5 ${stMeta.headerCls} border-b flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${stMeta.pillCls}">${stMeta.label}</span>
               <span class="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${badgeCls}">${escapeHTML(s.categoria)}</span>
               ${s.os ? `<span class="text-xs font-mono font-extrabold text-slate-700">${escapeHTML(s.os)}</span>` : ''}
               <h3 class="text-sm font-black text-slate-900">${escapeHTML(s.titulo)}</h3>
             </div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="openServicioModal('${s.id}')" class="px-3 py-1 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300">Editar</button>
-              <button type="button" onclick="confirmDeleteServicio('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50">Eliminar</button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="changeServicioEstadoQuick('${s.id}', 'implantado')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white hover:bg-emerald-700">Implantó</button>
+              <button type="button" onclick="changeServicioEstadoQuick('${s.id}', 'novedad')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-400 text-slate-950 hover:bg-amber-500">Novedad</button>
+              <button type="button" onclick="changeServicioEstadoQuick('${s.id}', 'finalizado')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 text-white hover:bg-rose-700">Finalizó</button>
+              <button type="button" onclick="openServicioModal('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300">Editar</button>
+              <button type="button" onclick="confirmDeleteServicio('${s.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50">Eliminar</button>
             </div>
           </div>
+          ${s.novedadTexto ? `<div class="px-5 py-2 bg-amber-100/90 border-b border-amber-300 text-xs font-bold text-amber-950">Novedad: ${escapeHTML(s.novedadTexto)}</div>` : ''}
           <div class="p-5 grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
-            <div class="space-y-2 lg:col-span-1 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/70">
+            <div class="space-y-2 lg:col-span-1 bg-white/80 p-3.5 rounded-xl border border-slate-200/70">
               <div><span class="font-bold text-slate-500 uppercase block text-[10px]">QTH / Lugar</span><span class="font-bold text-slate-900">${escapeHTML(s.qth)}</span></div>
               <div><span class="font-bold text-slate-500 uppercase block text-[10px]">Horario</span><span class="font-semibold text-blue-800">${escapeHTML(s.horario)}</span></div>
               ${s.unidad ? `<div><span class="font-bold text-slate-500 uppercase block text-[10px]">Unidad</span><span class="font-bold text-slate-800">${escapeHTML(s.unidad)}</span></div>` : ''}
               ${s.dependencia ? `<div><span class="font-bold text-slate-500 uppercase block text-[10px]">Dependencia</span><span class="font-semibold text-slate-700">${escapeHTML(s.dependencia)}</span></div>` : ''}
             </div>
-            <div class="lg:col-span-2 bg-slate-50/50 p-3.5 rounded-xl border border-slate-200/70">
+            <div class="lg:col-span-2 bg-white/70 p-3.5 rounded-xl border border-slate-200/70">
               <span class="font-bold text-slate-500 uppercase block text-[10px] mb-1">Personal Designado / Fiscalización / Puestos</span>
               <div class="text-xs text-slate-800 whitespace-pre-line leading-relaxed font-medium">${escapeHTML(s.personal || 'Sin personal detallado')}</div>
             </div>
@@ -3091,6 +3230,8 @@
         document.getElementById('serv-edit-id').value = s.id;
         document.getElementById('serv-fecha').value = s.fecha || selDate;
         document.getElementById('serv-categoria').value = s.categoria || 'Servicio Prevencional';
+        document.getElementById('serv-estado-op').value = s.estadoOp || 'pendiente';
+        document.getElementById('serv-novedad-txt').value = s.novedadTexto || '';
         document.getElementById('serv-os').value = s.os || '';
         document.getElementById('serv-titulo').value = s.titulo || '';
         document.getElementById('serv-qth').value = s.qth || '';
@@ -3102,6 +3243,8 @@
         document.getElementById('modal-servicio-title').textContent = 'Cargar Servicio del Día';
         document.getElementById('serv-edit-id').value = '';
         document.getElementById('serv-fecha').value = selDate;
+        document.getElementById('serv-estado-op').value = 'pendiente';
+        document.getElementById('serv-novedad-txt').value = '';
       }
       const m = document.getElementById('modal-servicio');
       m.classList.remove('hidden'); m.classList.add('flex');
@@ -3118,6 +3261,8 @@
       const payload = {
         fecha: document.getElementById('serv-fecha').value,
         categoria: document.getElementById('serv-categoria').value,
+        estadoOp: document.getElementById('serv-estado-op').value,
+        novedadTexto: document.getElementById('serv-novedad-txt').value.trim(),
         os: document.getElementById('serv-os').value.trim(),
         titulo: document.getElementById('serv-titulo').value.trim(),
         qth: document.getElementById('serv-qth').value.trim(),
@@ -3245,15 +3390,75 @@
       const parts = raw.split(/EVENTOS DEPORTIVOS/i);
       const mainBlock = parts[0] || '';
       const sportBlock = parts[1] || '';
-
       const newItems = [];
+
+      const parseFuentesPuestos = (fuentesChunk, headerTitle) => {
+        const lines = fuentesChunk.split(/\r?\u000A/).map(l => l.trim()).filter(Boolean);
+        const fiscLines = [];
+        let inFisc = false;
+        const puestoStarts = [];
+
+        lines.forEach((l, i) => {
+          if (/^FISCALIZACI[OÓ]N/i.test(l)) { inFisc = true; fiscLines.push(l); return; }
+          if (/^(PUESTO\s*\d+|P\.\s*\d+|\d{1,2}\s*[°º]?\s*[-–.)]\s*)/i.test(l) && i > 0) {
+            inFisc = false;
+            puestoStarts.push(i);
+            return;
+          }
+          if (inFisc) fiscLines.push(l);
+        });
+
+        if (puestoStarts.length > 0) {
+          puestoStarts.forEach((startIdx, pIdx) => {
+            const endIdx = pIdx + 1 < puestoStarts.length ? puestoStarts[pIdx + 1] : lines.length;
+            const pLines = lines.slice(startIdx, endIdx);
+            const titleLine = pLines[0];
+            const qthLine = pLines.find(l => /^(QTH|LUGAR|UBICACI[OÓ]N):/i.test(l));
+            const horLine = pLines.find(l => /^HORARIO/i.test(l));
+            const uniLine = pLines.find(l => /^(UNIDAD|M[OÓ]VIL):/i.test(l));
+            const depLine = pLines.find(l => /^(ESTACI[OÓ]N|DEPENDENCIA):/i.test(l));
+
+            const qthExtracted = qthLine
+              ? qthLine.replace(/^(QTH|LUGAR|UBICACI[OÓ]N):\s*/i, '').trim()
+              : titleLine.replace(/^(PUESTO\s*\d+|P\.\s*\d+|\d{1,2}\s*[°º]?\s*[-–.)])\s*/i, '').trim();
+
+            const persDetail = [
+              ...pLines.slice(1),
+              ...(fiscLines.length ? ['', ...fiscLines] : [])
+            ].join(NL);
+
+            newItems.push({
+              id: 'SERV-FNT-' + Date.now() + '-' + newItems.length + '-' + pIdx,
+              fecha: selDate,
+              categoria: 'Fuentes y Espejos de Agua',
+              estadoOp: 'pendiente',
+              novedadTexto: '',
+              os: `PUESTO ${pIdx + 1}`,
+              titulo: `${titleLine} (${headerTitle.replace(/^\d+\s*[-–]\s*/, '')})`,
+              qth: qthExtracted || titleLine,
+              horario: horLine ? horLine.replace(/^HORARIO:\s*/i, '').trim() : (pIdx < 21 ? '12:00 a 20:00 Hs' : '14:00 a 22:00 Hs'),
+              unidad: uniLine ? uniLine.replace(/^(UNIDAD|M[OÓ]VIL):\s*/i, '').trim() : '',
+              dependencia: depLine ? depLine.replace(/^(ESTACI[OÓ]N|DEPENDENCIA):\s*/i, '').trim() : 'Espejos de Agua',
+              personal: persDetail || titleLine
+            });
+          });
+          return true;
+        }
+        return false;
+      };
+
       const parseNumberedEntries = (txt, defaultCat) => {
-        const chunks = txt.split(/\n(?=\d{2}\s*[-–])/);
+        const chunks = txt.split(/\u000A(?=\d{2}\s*[-–])/);
         chunks.forEach((ch, idx) => {
-          const lines = ch.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          const lines = ch.split(/\r?\u000A/).map(l => l.trim()).filter(Boolean);
           if (!lines.length || !/^\d{2}\s*[-–]/.test(lines[0])) return;
           const first = lines[0];
           const isFuentes = /FUENTES Y\/O ESPEJOS DE AGUA/i.test(first);
+
+          if (isFuentes && parseFuentesPuestos(ch, first)) {
+            return;
+          }
+
           const qthLine = lines.find(l => /^QTH:/i.test(l));
           const horLines = lines.filter(l => /^HORARIO/i.test(l));
           const uniLine = lines.find(l => /^UNIDAD:/i.test(l));
@@ -3263,13 +3468,15 @@
             id: 'SERV-IMP-' + Date.now() + '-' + newItems.length + '-' + idx,
             fecha: selDate,
             categoria: isFuentes ? 'Fuentes y Espejos de Agua' : defaultCat,
+            estadoOp: 'pendiente',
+            novedadTexto: '',
             os: first.slice(0, 22).trim(),
             titulo: first,
-            qth: qthLine ? qthLine.replace(/^QTH:\s*/i, '').trim() : (isFuentes ? 'Plazas, Parques y Espejos de Agua CABA' : '-'),
-            horario: horLines.length ? horLines.join(' | ') : (isFuentes ? '12:00 a 20:00 Hs / 14:00 a 22:00 Hs' : '-'),
+            qth: qthLine ? qthLine.replace(/^QTH:\s*/i, '').trim() : '-',
+            horario: horLines.length ? horLines.join(' | ') : '-',
             unidad: uniLine ? uniLine.replace(/^UNIDAD:\s*/i, '').trim() : '',
             dependencia: persLine ? persLine.replace(/^PERSONAL:\s*/i, '').trim() : '',
-            personal: lines.slice(1).join('\n')
+            personal: lines.slice(1).join(NL)
           });
         });
       };
@@ -3282,6 +3489,8 @@
           id: 'SERV-IMP-' + Date.now(),
           fecha: selDate,
           categoria: 'Servicio Prevencional',
+          estadoOp: 'pendiente',
+          novedadTexto: '',
           os: 'ORDEN DEL DÍA',
           titulo: 'SERVICIOS DEL DÍA IMPORTADOS',
           qth: 'CABA',
@@ -3315,7 +3524,9 @@
       ];
 
       dayItems.forEach(s => {
-        out.push(`*${s.titulo}*`);
+        const meta = getServicioStatusMeta(s.estadoOp);
+        out.push(`*[${meta.label}] ${s.titulo}*`);
+        if (s.novedadTexto) out.push(`NOVEDAD: ${s.novedadTexto}`);
         if (s.qth) out.push(`QTH: ${s.qth}`);
         if (s.horario) out.push(`HORARIO: ${s.horario}`);
         if (s.unidad) out.push(`UNIDAD: ${s.unidad}`);
@@ -3324,7 +3535,7 @@
         out.push('');
       });
 
-      const txt = out.join('\n').trim();
+      const txt = out.join(NL).trim();
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(txt).then(() => showToast('Servicios del día copiados al portapapeles')).catch(() => fallbackCopyText(txt));
       } else {
@@ -3332,85 +3543,160 @@
       }
     }
 
+    function exportServiciosWord() {
+      const selDate = getActiveServiciosDate();
+      const j = guardiaJefesByDate[selDate] || {};
+      const dayItems = serviciosList.filter(s => s.fecha === selDate);
+
+      if (dayItems.length === 0) {
+        showToast('No hay servicios cargados para exportar en esta fecha');
+        return;
+      }
+
+      const itemsHTML = dayItems.map(s => {
+        const meta = getServicioStatusMeta(s.estadoOp);
+        const persFormatted = escapeHTML(s.personal || 'Sin personal detallado').replace(/\r?\u000A/g, '<br>');
+        return `<table style="width:100%;border-collapse:collapse;margin-bottom:12px;border:1.5pt solid ${meta.wordBorder};background-color:${meta.wordBg};">
+          <tr>
+            <td style="padding:8px 10px;background-color:${meta.wordBg};border-bottom:1pt solid ${meta.wordBorder};">
+              <span style="display:inline-block;padding:2px 6px;font-size:9pt;font-weight:bold;background-color:${meta.wordBadgeBg};color:${meta.wordBadgeColor};">${meta.label}</span>
+              <strong style="font-size:10.5pt;margin-left:6px;">${escapeHTML(s.titulo)}</strong>
+              <span style="font-size:9pt;color:#334155;"> (${escapeHTML(s.categoria)})</span>
+            </td>
+          </tr>
+          ${s.novedadTexto ? `<tr><td style="padding:6px 10px;background-color:#fef08a;font-size:9.5pt;font-weight:bold;color:#713f12;">NOVEDAD: ${escapeHTML(s.novedadTexto)}</td></tr>` : ''}
+          <tr>
+            <td style="padding:8px 10px;font-size:9.5pt;line-height:1.4;">
+              <div><strong>QTH:</strong> ${escapeHTML(s.qth || '-')}</div>
+              <div><strong>HORARIO:</strong> ${escapeHTML(s.horario || '-')}</div>
+              ${s.unidad ? `<div><strong>UNIDAD:</strong> ${escapeHTML(s.unidad)}</div>` : ''}
+              ${s.dependencia ? `<div><strong>DEPENDENCIA:</strong> ${escapeHTML(s.dependencia)}</div>` : ''}
+              <div style="margin-top:6px;"><strong>PERSONAL:</strong><br>${persFormatted}</div>
+            </td>
+          </tr>
+        </table>`;
+      }).join('');
+
+      const docHTML = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>Servicios del Día ${formatDisplayDate(selDate)}</title></head>
+<body style="font-family:Calibri,Arial,sans-serif;font-size:10.5pt;color:#0f172a;">
+  <h2 style="margin:0 0 6px 0;text-transform:uppercase;">GUARDIA DEL DÍA ${formatDisplayDate(selDate)}</h2>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:14px;border:1pt solid #94a3b8;font-size:9.5pt;">
+    <tr><td style="padding:5px 8px;border:1pt solid #cbd5e1;"><strong>JEFE DE INSPECCIONES:</strong> ${escapeHTML(j.inspecciones || '-')}</td><td style="padding:5px 8px;border:1pt solid #cbd5e1;"><strong>JEFE DE SERVICIO:</strong> ${escapeHTML(j.servicio || '-')}</td></tr>
+    <tr><td style="padding:5px 8px;border:1pt solid #cbd5e1;"><strong>JEFE DE GUARDIA:</strong> ${escapeHTML(j.guardia || '-')}</td><td style="padding:5px 8px;border:1pt solid #cbd5e1;"><strong>JEFE DE RESERVA:</strong> ${escapeHTML(j.reserva || '-')}</td></tr>
+  </table>
+  <p style="font-size:9pt;margin-bottom:10px;">
+    <strong>Referencias de estado:</strong>
+    <span style="background:#dcfce7;border:1px solid #16a34a;padding:1px 6px;">Verde: Implantado</span> &nbsp;
+    <span style="background:#fef9c3;border:1px solid #ca8a04;padding:1px 6px;">Amarillo: Con Novedad</span> &nbsp;
+    <span style="background:#fee2e2;border:1px solid #dc2626;padding:1px 6px;">Rojo: Finalizado</span>
+  </p>
+  ${itemsHTML}
+</body>
+</html>`;
+
+      const blob = new Blob(['\ufeff' + docHTML], { type: 'application/msword;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Servicios_del_Dia_${selDate}.doc`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Word exportado: Servicios_del_Dia_${selDate}.doc`);
+    }
+
     function downloadFullBackupJSON() {
-      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), units, novedades, materiales, personalList, serviciosList, guardiaJefesByDate }, null, 2)], { type: 'application/json' });
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        units,
+        novedades,
+        materiales,
+        personalList,
+        serviciosList,
+        guardiaJefesByDate
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = `respaldo_flota_${getLocalDateString(new Date())}.json`;
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-      showToast('Respaldo descargado');
+      showToast('Respaldo JSON descargado');
     }
 
     function uploadFullBackupJSON(ev) {
       const file = ev.target.files[0];
       if (!file) return;
-      const r = new FileReader();
-      r.onload = e => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
         try {
-          const p = JSON.parse(e.target.result);
-          if (Array.isArray(p.units)) units = p.units;
-          if (Array.isArray(p.novedades)) novedades = p.novedades;
-          if (Array.isArray(p.materiales)) materiales = p.materiales;
-          if (Array.isArray(p.personalList)) personalList = p.personalList;
-          if (Array.isArray(p.serviciosList)) serviciosList = p.serviciosList;
-          if (p.guardiaJefesByDate) guardiaJefesByDate = p.guardiaJefesByDate;
-          saveData(); renderTableroVisual(); renderPanel(); renderUnidades(); renderHistorial(); renderMateriales(); renderPersonal(); renderServicios();
+          const data = JSON.parse(e.target.result);
+          applyRemoteFlotaData(data);
+          saveData();
           showToast('Respaldo cargado');
-        } catch { showToast('JSON inválido'); }
+        } catch (err) {
+          showToast('Error al leer JSON');
+        }
       };
-      r.readAsText(file); ev.target.value = '';
+      reader.readAsText(file);
+      ev.target.value = '';
     }
 
-    function openConfirmModal(title, msg, cb) {
+    function openConfirmModal(title, message, onAccept) {
       document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = msg;
-      pendingConfirmCallback = cb;
+      document.getElementById('confirm-message').textContent = message;
+      pendingConfirmCallback = onAccept;
       const m = document.getElementById('modal-confirm'); m.classList.remove('hidden'); m.classList.add('flex');
     }
 
     function closeConfirmModal() { const m = document.getElementById('modal-confirm'); m.classList.add('hidden'); m.classList.remove('flex'); pendingConfirmCallback = null; }
 
-    document.getElementById('confirm-accept-btn').addEventListener('click', () => {
-      if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
-      closeConfirmModal();
-    });
-
     function confirmAction(type) {
       if (type === 'demo') {
-        openConfirmModal('Restaurar datos de ejemplo', '¿Reemplazar datos actuales por los de ejemplo?', () => {
-          const d = generateDemoData(); units = d.demoUnits; novedades = d.demoNovedades; materiales = d.demoMateriales;
-          saveData(); setTodayDate(); renderUnidades(); renderHistorial(); renderMateriales(); renderPersonal(); renderServicios(); showToast('Datos de ejemplo restaurados');
+        openConfirmModal('Restaurar ejemplo', '¿Reemplazar datos actuales con los de ejemplo?', () => {
+          const d = generateDemoData();
+          const sSeed = getDefaultServiciosSeed();
+          units = d.demoUnits;
+          novedades = d.demoNovedades;
+          materiales = d.demoMateriales;
+          personalList = getDefaultPersonalSeed();
+          serviciosList = sSeed.items;
+          guardiaJefesByDate = sSeed.jefes;
+          saveData();
+          renderTableroVisual(); renderPanel(); renderHistorial(); renderUnidades(); renderMateriales(); renderPersonal(); renderServicios();
+          showToast('Datos restaurados');
         });
-      } else {
-        openConfirmModal('Vaciar todos los datos', '¿Borrar todas las unidades, novedades y materiales?', () => {
-          units = []; novedades = []; materiales = [];
-          saveData(); renderTableroVisual(); renderPanel(); renderUnidades(); renderHistorial(); renderMateriales(); renderPersonal(); renderServicios(); showToast('Datos vaciados');
+      } else if (type === 'clear') {
+        openConfirmModal('Vaciar todo', '¿Borrar todas las unidades y registros?', () => {
+          units = []; novedades = []; materiales = []; personalList = []; serviciosList = []; guardiaJefesByDate = {}; saveData();
+          renderTableroVisual(); renderPanel(); renderHistorial(); renderUnidades(); renderMateriales(); renderPersonal(); renderServicios(); showToast('Base vaciada');
         });
       }
     }
 
-    let toastTimer = null;
+    let toastTimeout = null;
     function showToast(msg) {
-      const t = document.getElementById('toast');
+      const toast = document.getElementById('toast');
       document.getElementById('toast-message').textContent = msg;
-      t.classList.remove('hidden'); t.classList.add('flex');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 3000);
+      toast.classList.remove('hidden'); toast.classList.add('flex');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 3000);
     }
 
     function updateLiveClock() {
       const now = new Date();
       const el = document.getElementById('live-clock');
-      if (el) el.textContent = `${now.toLocaleDateString('es-AR')} ${now.toLocaleTimeString('es-AR')}`;
+      if (el) el.textContent = `${formatDisplayDate(getLocalDateString(now))} ${now.toTimeString().slice(0, 8)}`;
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('confirm-accept-btn').addEventListener('click', () => {
+        if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
+        closeConfirmModal();
+      });
       loadData();
       setTodayDate();
-      populateUnitSelects();
-      renderUnidades();
-      renderMateriales();
-      renderPersonal();
-      renderServicios();
       updateLiveClock();
       setInterval(updateLiveClock, 1000);
     });
