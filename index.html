@@ -6,6 +6,7 @@
   <title>Control Operativo de Flota - Bitácora y Tablero Visual</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -65,6 +66,20 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
             </svg>
             <span>Hoja de Materiales</span>
+          </button>
+
+          <button type="button" onclick="switchTab('personal')" id="nav-personal" class="nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>Personal e Internados</span>
+          </button>
+
+          <button type="button" onclick="switchTab('servicios')" id="nav-servicios" class="nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+            </svg>
+            <span>Servicios del Día</span>
           </button>
 
           <button type="button" onclick="switchTab('sincronizacion')" id="nav-sincronizacion" class="nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
@@ -546,6 +561,151 @@
         </div>
       </section>
 
+
+      <!-- VISTA 6: PERSONAL E INTERNADOS -->
+      <section id="view-personal" class="hidden p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
+        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+              <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Seguimiento Médico y Novedades de Efectivos</span>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight mt-1">Personal Internado y Novedades de Personal</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Control de efectivos internados, nosocomios, evoluciones médicas, citaciones y otras novedades de personal.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" onclick="copyPartePersonalText()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              <span>Copiar Parte Personal</span>
+            </button>
+
+            <button type="button" onclick="openImportPersonalModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200 transition-all">
+              Pegar Texto / Parte
+            </button>
+
+            <button type="button" onclick="openPersonalModal('Internado')" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-rose-600 text-white hover:bg-rose-700 transition-all shadow-lg shadow-rose-600/25">
+              + Cargar Internado / Novedad
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-slate-900 text-white p-4 rounded-2xl shadow-sm">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Registros</p>
+            <p id="pers-kpi-total" class="text-3xl font-black mt-0.5 tabular-nums">0</p>
+          </div>
+          <div class="bg-rose-600 text-white p-4 rounded-2xl shadow-sm">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-rose-100">Internados Activos</p>
+            <p id="pers-kpi-internados" class="text-3xl font-black mt-0.5 tabular-nums">0</p>
+          </div>
+          <div class="bg-amber-500 text-slate-950 p-4 rounded-2xl shadow-sm">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-950/80">Lic. Médica / ART / Otros</p>
+            <p id="pers-kpi-novedades" class="text-3xl font-black mt-0.5 tabular-nums">0</p>
+          </div>
+          <div class="bg-emerald-600 text-white p-4 rounded-2xl shadow-sm">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-100">Alta Médica</p>
+            <p id="pers-kpi-altas" class="text-3xl font-black mt-0.5 tabular-nums">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 flex-wrap">
+            <button type="button" onclick="setPersonalCatFilter('all')" id="pers-cat-all" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">Todos</button>
+            <button type="button" onclick="setPersonalCatFilter('Internado')" id="pers-cat-Internado" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Personal Internado</button>
+            <button type="button" onclick="setPersonalCatFilter('Novedad')" id="pers-cat-Novedad" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Otras Novedades (Lic./ART)</button>
+            <button type="button" onclick="setPersonalCatFilter('Alta')" id="pers-cat-Alta" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Altas</button>
+          </div>
+          <input type="text" id="pers-search" oninput="renderPersonal()" placeholder="Buscar por L.P., apellido, jerarquía, destino, hospital o diagnóstico..." class="flex-1 max-w-lg px-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div id="personal-cards-container" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+      </section>
+
+      <!-- VISTA 7: SERVICIOS DEL DÍA -->
+      <section id="view-servicios" class="hidden p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
+        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex h-2.5 w-2.5 rounded-full bg-blue-600 animate-pulse"></span>
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Órdenes de Servicio, Coberturas y Eventos</span>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight mt-1">Servicios del Día de la Fecha</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Autoridades de guardia, servicios prevencionales, fuentes/espejos de agua, eventos deportivos y dotaciones asignadas.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input type="date" id="servicios-date" onchange="renderServicios()" class="text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-800 tabular-nums" />
+
+            <button type="button" onclick="copyParteServiciosText()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              <span>Copiar Servicios</span>
+            </button>
+
+            <label class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200 cursor-pointer transition-all">
+              <span>Importar Word (.docx) / Texto</span>
+              <input type="file" accept=".docx,.txt" onchange="handleServiciosDocxUpload(event)" class="hidden" />
+            </label>
+
+            <button type="button" onclick="openImportServiciosModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 text-white hover:bg-slate-700 transition-all">
+              Pegar Orden
+            </button>
+
+            <button type="button" onclick="openServicioModal()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/25">
+              + Nuevo Servicio
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel de Jefes de Guardia del Día -->
+        <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-sm border border-slate-800 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-300">Guardia del Día — Jefes de Turno</h3>
+            <button type="button" onclick="openJefesGuardiaModal()" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+              Editar Jefes de Guardia
+            </button>
+          </div>
+          <div id="servicios-jefes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs"></div>
+        </div>
+
+        <!-- KPIs de Servicios -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Servicios / Puestos</p>
+            <p id="serv-kpi-total" class="text-3xl font-black text-slate-900 mt-0.5 tabular-nums">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-blue-200/80 shadow-sm">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Prevencionales / Coberturas</p>
+            <p id="serv-kpi-prev" class="text-3xl font-black text-blue-600 mt-0.5 tabular-nums">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-cyan-200/80 shadow-sm">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-cyan-700">Fuentes / Espejos de Agua</p>
+            <p id="serv-kpi-fuentes" class="text-3xl font-black text-cyan-700 mt-0.5 tabular-nums">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-emerald-200/80 shadow-sm">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Eventos Deportivos / Otros</p>
+            <p id="serv-kpi-deportivos" class="text-3xl font-black text-emerald-600 mt-0.5 tabular-nums">0</p>
+          </div>
+        </div>
+
+        <!-- Filtros de Servicios -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 flex-wrap">
+            <button type="button" onclick="setServiciosCatFilter('all')" id="serv-cat-all" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">Todos</button>
+            <button type="button" onclick="setServiciosCatFilter('Servicio Prevencional')" id="serv-cat-prev" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Servicios Prevencionales</button>
+            <button type="button" onclick="setServiciosCatFilter('Fuentes y Espejos de Agua')" id="serv-cat-fuentes" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Fuentes / Espejos de Agua</button>
+            <button type="button" onclick="setServiciosCatFilter('Evento Deportivo')" id="serv-cat-deportivo" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Eventos Deportivos</button>
+          </div>
+          <input type="text" id="serv-search" oninput="renderServicios()" placeholder="Buscar por O.S., QTH, estación, unidad, efectivo, L.P. o POC..." class="flex-1 max-w-lg px-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div id="servicios-list-container" class="space-y-4"></div>
+      </section>
+
     </main>
   </div>
 
@@ -720,6 +880,226 @@
     </div>
   </div>
 
+
+  <!-- MODAL PERSONAL / INTERNADO -->
+  <div id="modal-personal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="modal-personal-title" class="text-lg font-bold">Registrar Personal Internado / Novedad</h3>
+        <button type="button" onclick="closePersonalModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form id="form-personal" onsubmit="handleSavePersonal(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="pers-edit-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="pers-categoria" class="block text-xs font-bold uppercase text-slate-600 mb-1">Tipo de Registro *</label>
+            <select id="pers-categoria" required class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+              <option value="Internado">Personal Internado</option>
+              <option value="Novedad">Novedad de Personal (Lic./ART)</option>
+              <option value="Alta">Alta Médica / Finalizado</option>
+            </select>
+          </div>
+          <div>
+            <label for="pers-jerarquia" class="block text-xs font-bold uppercase text-slate-600 mb-1">Jerarquía *</label>
+            <input type="text" id="pers-jerarquia" required placeholder="Ej.: Bombero Superior" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label for="pers-lp" class="block text-xs font-bold uppercase text-slate-600 mb-1">L.P. *</label>
+            <input type="text" id="pers-lp" required placeholder="Ej.: 39.396" class="w-full text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="pers-nombre" class="block text-xs font-bold uppercase text-slate-600 mb-1">Apellido y Nombre *</label>
+            <input type="text" id="pers-nombre" required placeholder="Ej.: PABLO ANDRES ALVAREZ" class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label for="pers-destino" class="block text-xs font-bold uppercase text-slate-600 mb-1">Dependencia / Estación *</label>
+            <input type="text" id="pers-destino" required placeholder="Ej.: ESTACIÓN V “CMDTE. GRAL. A. G. VAZQUEZ”" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="pers-fecha-desde" class="block text-xs font-bold uppercase text-slate-600 mb-1">Internado / Novedad Desde</label>
+            <input type="text" id="pers-fecha-desde" placeholder="Ej.: 26/11/2026" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label for="pers-nosocomio" class="block text-xs font-bold uppercase text-slate-600 mb-1">Nosocomio / Centro</label>
+            <input type="text" id="pers-nosocomio" placeholder="Ej.: SANATORIO ANCHORENA" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label for="pers-ubicacion" class="block text-xs font-bold uppercase text-slate-600 mb-1">Piso / Habitación / Sector</label>
+            <input type="text" id="pers-ubicacion" placeholder="Ej.: Piso 5°, Hab. 511 / UTI" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+        </div>
+
+        <div>
+          <label for="pers-direccion" class="block text-xs font-bold uppercase text-slate-600 mb-1">Dirección / Localidad del Nosocomio</label>
+          <input type="text" id="pers-direccion" placeholder="Ej.: Perdriel N° 4189, Villa Lynch, San Martín" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+        </div>
+
+        <div>
+          <label for="pers-diagnostico" class="block text-xs font-bold uppercase text-slate-600 mb-1">Diagnóstico / Motivo / Situación *</label>
+          <textarea id="pers-diagnostico" rows="2" required class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2"></textarea>
+        </div>
+
+        <div>
+          <label for="pers-actualizaciones" class="block text-xs font-bold uppercase text-slate-600 mb-1">Actualizaciones / Evolución Cronológica</label>
+          <textarea id="pers-actualizaciones" rows="3" placeholder="Ej.: Actualización 27/11: Continúa internado en piso 5°, habitación 511." class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2"></textarea>
+        </div>
+
+        <div>
+          <label for="pers-citaciones" class="block text-xs font-bold uppercase text-slate-600 mb-1">Licencia Médica / Próximas Citaciones / Observaciones</label>
+          <textarea id="pers-citaciones" rows="2" placeholder="Ej.: Lic. médica hasta 14/12/2026. Junta Médica: 15/12/2026 09:30 hs." class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-3">
+          <button type="button" onclick="closePersonalModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-rose-600 text-white hover:bg-rose-700">Guardar Registro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL IMPORTAR TEXTO PERSONAL -->
+  <div id="modal-import-personal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-lg font-bold">Pegar Parte de Personal Internado</h3>
+        <button type="button" onclick="closeImportPersonalModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-slate-600">Pegá los bloques con formato <code>REFERENTE - JERARQUÍA L.P. XXXXX NOMBRE - DEPENDENCIA</code>. El sistema detecta automáticamente cada efectivo, internación y actualizaciones.</p>
+        <textarea id="import-personal-text" rows="10" placeholder="Pegá aquí el texto del parte de personal..." class="w-full text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl p-3"></textarea>
+        <div class="flex justify-end gap-3">
+          <button type="button" onclick="closeImportPersonalModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="button" onclick="processImportPersonalText()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700">Procesar e Importar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SERVICIO DEL DÍA -->
+  <div id="modal-servicio" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="modal-servicio-title" class="text-lg font-bold">Servicio del Día</h3>
+        <button type="button" onclick="closeServicioModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form id="form-servicio" onsubmit="handleSaveServicio(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="serv-edit-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="serv-fecha" class="block text-xs font-bold uppercase text-slate-600 mb-1">Fecha *</label>
+            <input type="date" id="serv-fecha" required class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label for="serv-categoria" class="block text-xs font-bold uppercase text-slate-600 mb-1">Categoría *</label>
+            <select id="serv-categoria" required class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+              <option value="Servicio Prevencional">Servicio Prevencional</option>
+              <option value="Fuentes y Espejos de Agua">Fuentes y Espejos de Agua</option>
+              <option value="Evento Deportivo">Evento Deportivo</option>
+              <option value="Otro Servicio">Otro Servicio</option>
+            </select>
+          </div>
+          <div>
+            <label for="serv-os" class="block text-xs font-bold uppercase text-slate-600 mb-1">N° / O.S.</label>
+            <input type="text" id="serv-os" placeholder="Ej.: 01 - O.S. 545/2026" class="w-full text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+        </div>
+
+        <div>
+          <label for="serv-titulo" class="block text-xs font-bold uppercase text-slate-600 mb-1">Título / Evento / Fuente *</label>
+          <input type="text" id="serv-titulo" required placeholder="Ej.: FUERZAS DE ORDEN URBANO (FUERZA-1) / BOCA VS GIMNASIA" class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="serv-qth" class="block text-xs font-bold uppercase text-slate-600 mb-1">QTH / Lugar *</label>
+            <input type="text" id="serv-qth" required placeholder="Ej.: Av. España N° 1717" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label for="serv-horario" class="block text-xs font-bold uppercase text-slate-600 mb-1">Horario e Implantación *</label>
+            <input type="text" id="serv-horario" required placeholder="Ej.: Imp. 07:00 Hs | 07:00 Hs a terminar" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="serv-unidad" class="block text-xs font-bold uppercase text-slate-600 mb-1">Unidad Asignada</label>
+            <input type="text" id="serv-unidad" placeholder="Ej.: FZ-2665 de Estación III" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label for="serv-dependencia" class="block text-xs font-bold uppercase text-slate-600 mb-1">Estación / Dependencia</label>
+            <input type="text" id="serv-dependencia" placeholder="Ej.: Estación VII “FLORES”" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+        </div>
+
+        <div>
+          <label for="serv-personal" class="block text-xs font-bold uppercase text-slate-600 mb-1">Personal Designado (Jerarquía, L.P., Nombre, POC, Fiscalización)</label>
+          <textarea id="serv-personal" rows="4" placeholder="Ej.: A CARGO: Bombero Calificado L.P. 36899 Fatima RODRIGUEZ. POC: 1133887539." class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-3">
+          <button type="button" onclick="closeServicioModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700">Guardar Servicio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL JEFES DE GUARDIA DEL DÍA -->
+  <div id="modal-jefes" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-lg font-bold">Jefes de Guardia del Día</h3>
+        <button type="button" onclick="closeJefesGuardiaModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="handleSaveJefesGuardia(event)" class="p-6 space-y-3">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Jefe de Inspecciones</label>
+          <input type="text" id="jefe-inspecciones" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Jefe de Servicio</label>
+          <input type="text" id="jefe-servicio" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Jefe de Guardia</label>
+          <input type="text" id="jefe-guardia" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Jefe de Reserva</label>
+          <input type="text" id="jefe-reserva" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
+        </div>
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-3">
+          <button type="button" onclick="closeJefesGuardiaModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700">Guardar Jefes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL IMPORTAR ORDEN DE SERVICIOS -->
+  <div id="modal-import-servicios" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-lg font-bold">Importar Servicios del Día desde Texto / Word</h3>
+        <button type="button" onclick="closeImportServiciosModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-slate-600">Pegá el texto completo del documento de Servicios del Día (o subí el <code>.docx</code> desde el botón superior). Detecta automáticamente Jefes de Guardia, Servicios Prevencionales, puestos 1..27 de Fuentes/Espejos de Agua y Eventos Deportivos.</p>
+        <textarea id="import-servicios-text" rows="10" placeholder="Pegá aquí el contenido del parte de Servicios del Día..." class="w-full text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl p-3"></textarea>
+        <div class="flex justify-end gap-3">
+          <button type="button" onclick="closeImportServiciosModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="button" onclick="processImportServiciosText()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700">Procesar e Importar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-sm font-medium">
     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
     <span id="toast-message">Acción realizada con éxito</span>
@@ -826,6 +1206,9 @@
           units: snapshotData.units,
           novedades: snapshotData.novedades,
           materiales: snapshotData.materiales,
+          personalList: snapshotData.personalList || [],
+          serviciosList: snapshotData.serviciosList || [],
+          guardiaJefesByDate: snapshotData.guardiaJefesByDate || {},
           updatedAt: new Date().toISOString()
         }, { merge: true });
       } catch (err) {
@@ -857,7 +1240,7 @@
         unsubscribeRoom = onSnapshot(getRoomDocRef(activeRoomId), (docSnap) => {
           if (docSnap.exists()) {
             const remoteData = docSnap.data();
-            if (Array.isArray(remoteData.units) || Array.isArray(remoteData.novedades) || Array.isArray(remoteData.materiales)) {
+            if (Array.isArray(remoteData.units) || Array.isArray(remoteData.novedades) || Array.isArray(remoteData.materiales) || Array.isArray(remoteData.personalList) || Array.isArray(remoteData.serviciosList)) {
               isApplyingRemoteSnapshot = true;
               window.applyRemoteFlotaData(remoteData);
               isApplyingRemoteSnapshot = false;
@@ -907,7 +1290,10 @@
     const STORAGE_KEYS = {
       UNITS: 'cob_flota_unidades_v1',
       NOVEDADES: 'cob_flota_novedades_v1',
-      MATERIALES: 'cob_flota_materiales_v1'
+      MATERIALES: 'cob_flota_materiales_v1',
+      PERSONAL: 'cob_flota_personal_v1',
+      SERVICIOS: 'cob_flota_servicios_v1',
+      JEFES: 'cob_flota_jefes_v1'
     };
 
     const AVAILABLE_STATES = ['En servicio', 'Reserva'];
@@ -915,23 +1301,34 @@
     let units = [];
     let novedades = [];
     let materiales = [];
+    let personalList = [];
+    let serviciosList = [];
+    let guardiaJefesByDate = {};
     let currentDispFilter = 'all';
+    let personalCatFilter = 'all';
+    let serviciosCatFilter = 'all';
     let tableroModeFilter = 'all';
     let tableroSelectedBase = 'all';
     let pendingConfirmCallback = null;
 
     function getFlotaStateSnapshot() {
-      return { units, novedades, materiales };
+      return { units, novedades, materiales, personalList, serviciosList, guardiaJefesByDate };
     }
 
     function applyRemoteFlotaData(remoteData) {
       if (Array.isArray(remoteData.units)) units = remoteData.units.map(u => ({ ...u, base: normalizeBaseName(u.base) }));
       if (Array.isArray(remoteData.novedades)) novedades = remoteData.novedades;
       if (Array.isArray(remoteData.materiales)) materiales = remoteData.materiales;
+      if (Array.isArray(remoteData.personalList)) personalList = remoteData.personalList;
+      if (Array.isArray(remoteData.serviciosList)) serviciosList = remoteData.serviciosList;
+      if (remoteData.guardiaJefesByDate && typeof remoteData.guardiaJefesByDate === 'object') guardiaJefesByDate = remoteData.guardiaJefesByDate;
 
       localStorage.setItem(STORAGE_KEYS.UNITS, JSON.stringify(units));
       localStorage.setItem(STORAGE_KEYS.NOVEDADES, JSON.stringify(novedades));
       localStorage.setItem(STORAGE_KEYS.MATERIALES, JSON.stringify(materiales));
+      localStorage.setItem(STORAGE_KEYS.PERSONAL, JSON.stringify(personalList));
+      localStorage.setItem(STORAGE_KEYS.SERVICIOS, JSON.stringify(serviciosList));
+      localStorage.setItem(STORAGE_KEYS.JEFES, JSON.stringify(guardiaJefesByDate));
 
       populateUnitSelects();
       renderTableroVisual();
@@ -939,6 +1336,8 @@
       renderHistorial();
       renderUnidades();
       renderMateriales();
+      renderPersonal();
+      renderServicios();
     }
 
     function getLocalDateString(dateObj = new Date()) {
@@ -987,10 +1386,215 @@
       return { demoUnits, demoNovedades, demoMateriales };
     }
 
+
+    function getDefaultPersonalSeed() {
+      return [
+        {
+          id: 'PERS-01',
+          categoria: 'Internado',
+          jerarquia: 'Bombero Superior',
+          lp: '39.396',
+          nombre: 'PABLO ANDRES ALVAREZ',
+          destino: 'OFICINA “TRANSPORTE FORENSE”',
+          fechaDesde: '10/02/2026',
+          nosocomio: 'Centro de Rehabilitación IDENTIDAD',
+          direccion: 'Colectora Panamericana N.º 1593, Martínez, Pcia. Bs. As.',
+          ubicacion: 'Internación / Rehabilitación',
+          diagnostico: 'Rehabilitación médica. Lic. médica del 21/08/2026 hasta el 14/12/2026.',
+          actualizaciones: '',
+          citaciones: '30/11/2026 a las 09:30 hs (Evaluación psicológica Junta Médica) | 15/12/2026 a las 09:30 hs (Junta Médica).'
+        },
+        {
+          id: 'PERS-02',
+          categoria: 'Internado',
+          jerarquia: 'Teniente',
+          lp: '24.583',
+          nombre: 'EDGARDO MAXIMILIANO GUERRERO',
+          destino: 'OFICINA DE PREVENCIÓN',
+          fechaDesde: '26/11/2026',
+          nosocomio: 'SANATORIO ANCHORENA',
+          direccion: 'Perdriel N° 4189, Villa Lynch, San Martín',
+          ubicacion: 'Piso 5°, Habitación 511',
+          diagnostico: 'Neutropénico con infección en vena con trombo miembro inferior derecho, derivado de tratamiento prolongado.',
+          actualizaciones: 'Actualización 27/11: Continúa internado en el piso 5°, habitación 511.',
+          citaciones: ''
+        },
+        {
+          id: 'PERS-03',
+          categoria: 'Internado',
+          jerarquia: 'Bombero Superior',
+          lp: '26.452',
+          nombre: 'MATIAS SAAVEDRA',
+          destino: 'ESTACIÓN V “CMDTE. GRAL. A. G. VAZQUEZ”',
+          fechaDesde: '24/11/2026',
+          nosocomio: 'HTAL. BRITÁNICO',
+          direccion: 'Perdriel N° 74, CABA',
+          ubicacion: 'Piso 1°, Habitación 62',
+          diagnostico: 'Internación programada. Paciente con tratamiento oncológico (quimioterapia).',
+          actualizaciones: 'Actualización 27/11: Continúa internado recibiendo 2° ciclo de quimioterapia.',
+          citaciones: ''
+        },
+        {
+          id: 'PERS-04',
+          categoria: 'Internado',
+          jerarquia: 'Oficial Mayor',
+          lp: '39.104',
+          nombre: 'RAFAEL ROMERO',
+          destino: 'ESTACIÓN VI "CRIO. MY. M. C. FIRMA PAZ"',
+          fechaDesde: '25/11/2026',
+          nosocomio: 'SANATORIO OTAMENDI',
+          direccion: 'Azcuénaga N° 870, CABA',
+          ubicacion: '4° Piso, Habitación N° 425',
+          diagnostico: 'Intervención quirúrgica por Espondilolisis Listesis L5 S1.',
+          actualizaciones: 'Actualización 27/11: 15:35 hs salió de segunda intervención quirúrgica, permanece en 4° piso, habitación N° 425.',
+          citaciones: ''
+        },
+        {
+          id: 'PERS-05',
+          categoria: 'Internado',
+          jerarquia: 'Bombero Calificado',
+          lp: '58.863',
+          nombre: 'LAUTARO SALTO',
+          destino: 'ESTACIÓN VI "CRIO. MY. M. C. FIRMA PAZ" (Dto. Palermo)',
+          fechaDesde: '26/11/2026',
+          nosocomio: 'Trinidad de SAN ISIDRO (derivado desde Htal. Austral)',
+          direccion: 'San Isidro, Pcia. de Buenos Aires',
+          ubicacion: 'Piso 2, Habitación 254, Terapia Intensiva',
+          diagnostico: 'LESIÓN AXONAL DIFUSA GRADO II (cursaba licencia médica por accidente previo).',
+          actualizaciones: 'Actualización 27/11: Trinidad de San Isidro, piso 2, habitación 254, sector Terapia Intensiva.',
+          citaciones: ''
+        },
+        {
+          id: 'PERS-06',
+          categoria: 'Internado',
+          jerarquia: 'Teniente',
+          lp: '24.864',
+          nombre: 'ARNALDO EZEQUIEL ARATA REYNOSO',
+          destino: 'ESTACIÓN BÚSQUEDA Y RESCATE',
+          fechaDesde: '29/11/2026',
+          nosocomio: 'Instituto Cardiológico de Santiago del Estero',
+          direccion: 'Av. Roca N° 342, Ciudad de Santiago del Estero',
+          ubicacion: 'A confirmar piso y cama',
+          diagnostico: 'PANCREATITIS (encontrándose de licencia ordinaria en Santiago del Estero).',
+          actualizaciones: 'Comunicado por Tte. Plagia (K9). El Oficial se encuentra solo; se ampliará piso y cama.',
+          citaciones: ''
+        }
+      ];
+    }
+
+    function getDefaultServiciosSeed() {
+      const f = '2026-11-29';
+      return {
+        jefes: {
+          '2026-11-29': {
+            inspecciones: 'Comandante Director Diego CARULLA (07)',
+            servicio: 'Comandante Rodolfo GOY (15)',
+            guardia: 'Subcomandante Vanina GIUSTO (50)',
+            reserva: 'Subcomandante Javier REYES (45)'
+          }
+        },
+        items: [
+          {
+            id: 'SERV-01',
+            fecha: f,
+            categoria: 'Servicio Prevencional',
+            os: '01 – O.S. 545/2026',
+            titulo: 'SERVICIO PREVENCIONAL FUERZAS DE ORDEN URBANO (FUERZA-1)',
+            qth: 'AV. ESPAÑA N° 1.717 (ESTACIÓN I “PUERTO MADERO”)',
+            horario: 'Implantación: 07:00 Hs | Horario: 07:00 Hs a terminar',
+            unidad: 'FZ-2665 de Estación III “BARRACAS”',
+            dependencia: 'Estación VII “FLORES”',
+            personal: 'A CARGO: Bombero Calificado L.P. 36899 Fatima RODRIGUEZ. POC: 1133887539.
+CHOFER: Bombero Superior L.P. 29542 Walter TORRES. POC: 1155658030.'
+          },
+          {
+            id: 'SERV-02',
+            fecha: f,
+            categoria: 'Servicio Prevencional',
+            os: '02 – O.S. 9953/2026',
+            titulo: 'SERVICIO BOMBEROS COBERTURA LUGAR DE INTERÉS (OBELISCO)',
+            qth: 'Nodo de 9 de julio – Obelisco – Plazoleta del Monumento (ZONA III)',
+            horario: 'Las 24 Hs (Turnos 08-16 / 16-00 / 00-08)',
+            unidad: 'Ranger Int. 2121 de Estación VII “FLORES”',
+            dependencia: 'Est. III / Est. X / Est. I',
+            personal: 'FISCALIZACIÓN:
+• 08:00 a 14:00 Hs: Subteniente L.P. 24314 German CARRIZO. POC: 1161924055 (Estación IV).
+• 14:00 a 20:00 Hs: A DESIGNAR (Estación I “PUERTO MADERO”).
+• 20:00 a 08:00 Hs: Jefa de Guardia Subcomandante Vanina GIUSTO.
+
+DOTACIONES:
+• 08:00 a 16:00 Hs (Est. III): Comb. B° Sup. L.P. 17004 Hugo GAMARRA (1133866449) | Chof. B° Cal. L.P. 58828 Joel MONTIEL (1130017007).
+• 16:00 a 00:00 Hs (Est. X): Comb. B° Cal. L.P. 187117 Jorge CASTRO NAVARRO (1169747832) | Chof. B° Cal. L.P. 58793 Sebastian IBARRA LOPEZ (1158537976).
+• 00:00 a 08:00 Hs (Est. I): Comb. B° Cal. L.P. 36776 Romina AREVALO (1111884338) | Chof. B° Cal. L.P. 56809 Nicolas CANO (1133877190).'
+          },
+          {
+            id: 'SERV-03',
+            fecha: f,
+            categoria: 'Servicio Prevencional',
+            os: '03 – EVENTO',
+            titulo: 'EVENTO “MATE BA”',
+            qth: 'Av. De Mayo intersección Bernardo de Yrigoyen',
+            horario: 'Implantación: 10:30 hs | Horario: 11:00 a 19:00 hs',
+            unidad: 'Sin unidad asignada',
+            dependencia: 'Estación X “LUGANO”',
+            personal: 'Bombero Calificado L.P. 53920 German SUAREZ. POC: 1134040157.
+Bombero Calificado L.P. 58782 Tomas GARCIA. POC: 1153832316.'
+          },
+          {
+            id: 'SERV-04',
+            fecha: f,
+            categoria: 'Fuentes y Espejos de Agua',
+            os: '04 – OPERATIVO (27 Puestos)',
+            titulo: 'DESPLIEGUE “FUENTES Y/O ESPEJOS DE AGUA” (Puestos 1 al 27)',
+            qth: 'Plazas, Parques, Rosedal, Planetario, Lago Regatas y Fuentes CABA',
+            horario: 'Puestos 1 a 21: 12:00 a 20:00 Hs | Puestos 22 a 27: 14:00 a 22:00 Hs',
+            unidad: 'Rangers Int. 2110, 2129, 2122, 2130 (c/Bote), 2132 (c/Bote)',
+            dependencia: 'Estaciones I a X y GER Saavedra / Caballito',
+            personal: 'FISCALIZACIÓN:
+• Estación II: Tte. L.P. 24409 Maximiliano MOLINA (1156528448).
+• Estación V: Subtte. L.P. 24318 Juan COSTANZO (1126193528).
+• Estación VIII: A DESIGNAR.
+
+PUESTOS DESTACADOS CON MÓVIL:
+• Puesto 4 (Flor de Irupé - Pque. Centenario): Ranger Int. 2110 (Est. V) - B° Cal. L.P. 35196 Luciano TORRES / B° Cal. L.P. 187083 Liz ACOSTA.
+• Puesto 16 (Rosedal Rectangular I/II): Ranger Int. 2129 (Est. VIII) - Subtte. L.P. 75588 Soledad LOMBARDI / B° Cal. L.P. 187101 Agustin BIANCHI.
+• Puesto 19 (Jean Mermoz): Ranger Int. 2122 (Est. IX) - B° Sup. L.P. 56869 Alejandro PEREZ / B° Cal. L.P. 25955 Maria RAMOS.
+• Puesto 20 (Lago Regatas): Ranger Int. 2130 GER Saavedra c/Bote (A DESIGNAR).
+• Puesto 21 (Patio Andaluz): Ranger Int. 2132 GER Caballito c/Bote (A DESIGNAR).'
+          },
+          {
+            id: 'SERV-05',
+            fecha: f,
+            categoria: 'Evento Deportivo',
+            os: '01 – O.S. 10079/2026',
+            titulo: 'ENCUENTRO FUTBOLÍSTICO - BOCA JUNIORS VS. GIMNASIA Y ESGRIMA (LP)',
+            qth: 'Estadio ALBERTO J. ARMANDO - LA BOMBONERA - Calle BRANDSEN N° 805',
+            horario: 'Implantación: 15:30 hs | Inicio: 20:30 hs',
+            unidad: 'Dotación a pie / Comando',
+            dependencia: 'Estación III “BARRACAS” (1 Comando + 9 Bomberos)',
+            personal: 'A CARGO: Teniente L.P. 24343 Emilio PEREYRA DOMINGORENA. POC: 1138945374.
+• B° Sup. L.P. 11381 Santiago SOSA (1133845771)
+• B° Sup. L.P. 16874 Agustín BALLART (1122491262)
+• B° Sup. L.P. 57866 Lucas LOPEZ (1123053692)
+• B° Cal. L.P. 35202 Luciano VERA RUIZ (1136260987)
+• B° Cal. L.P. 58834 Lourdes NOSTRO CASTAÑO (1154672834)
+• B° Cal. L.P. 58876 Paula VEGA (1130151430)
+• B° Cal. L.P. 58751 Thomas CABRERA (1162432257)
+• B° Cal. L.P. 58770 Sara ESCOBAR (1130988530)
+• B° Cal. L.P. 187167 Julia HEREÑU (1163241966)'
+          }
+        ]
+      };
+    }
+
     function loadData() {
       const storedUnits = localStorage.getItem(STORAGE_KEYS.UNITS);
       const storedNovedades = localStorage.getItem(STORAGE_KEYS.NOVEDADES);
       const storedMateriales = localStorage.getItem(STORAGE_KEYS.MATERIALES);
+      const storedPersonal = localStorage.getItem(STORAGE_KEYS.PERSONAL);
+      const storedServicios = localStorage.getItem(STORAGE_KEYS.SERVICIOS);
+      const storedJefes = localStorage.getItem(STORAGE_KEYS.JEFES);
+
       if (storedUnits && storedNovedades) {
         units = JSON.parse(storedUnits).map(u => ({ ...u, base: normalizeBaseName(u.base) }));
         novedades = JSON.parse(storedNovedades);
@@ -1000,14 +1604,32 @@
         units = d.demoUnits;
         novedades = d.demoNovedades;
         materiales = d.demoMateriales;
-        saveData(false);
       }
+
+      if (storedPersonal) {
+        personalList = JSON.parse(storedPersonal);
+      } else {
+        personalList = getDefaultPersonalSeed();
+      }
+
+      if (storedServicios) {
+        serviciosList = JSON.parse(storedServicios);
+        guardiaJefesByDate = storedJefes ? JSON.parse(storedJefes) : getDefaultServiciosSeed().jefes;
+      } else {
+        const sSeed = getDefaultServiciosSeed();
+        serviciosList = sSeed.items;
+        guardiaJefesByDate = sSeed.jefes;
+      }
+      saveData(false);
     }
 
     function saveData(syncCloud = true) {
       localStorage.setItem(STORAGE_KEYS.UNITS, JSON.stringify(units));
       localStorage.setItem(STORAGE_KEYS.NOVEDADES, JSON.stringify(novedades));
       localStorage.setItem(STORAGE_KEYS.MATERIALES, JSON.stringify(materiales));
+      localStorage.setItem(STORAGE_KEYS.PERSONAL, JSON.stringify(personalList));
+      localStorage.setItem(STORAGE_KEYS.SERVICIOS, JSON.stringify(serviciosList));
+      localStorage.setItem(STORAGE_KEYS.JEFES, JSON.stringify(guardiaJefesByDate));
       if (syncCloud && typeof window.pushCloudState === 'function') {
         window.pushCloudState(getFlotaStateSnapshot());
       }
@@ -1142,7 +1764,7 @@
     }
 
     function switchTab(tabName) {
-      ['tablero', 'panel', 'historial', 'unidades', 'materiales', 'sincronizacion'].forEach(v => {
+      ['tablero', 'panel', 'historial', 'unidades', 'materiales', 'personal', 'servicios', 'sincronizacion'].forEach(v => {
         const viewEl = document.getElementById(`view-${v}`);
         const navEl = document.getElementById(`nav-${v}`);
         if (!viewEl || !navEl) return;
@@ -1159,6 +1781,8 @@
       if (tabName === 'historial') { populateUnitSelects(); renderHistorial(); }
       if (tabName === 'unidades') renderUnidades();
       if (tabName === 'materiales') { populateUnitSelects(); renderMateriales(); }
+      if (tabName === 'personal') renderPersonal();
+      if (tabName === 'servicios') renderServicios();
       if (tabName === 'sincronizacion') updateImportPlaceholder();
     }
 
@@ -2110,12 +2734,653 @@
       }
 
       saveData(); document.getElementById('import-raw-text').value = '';
-      renderTableroVisual(); renderPanel(); renderUnidades(); renderHistorial(); renderMateriales();
+      renderTableroVisual(); renderPanel(); renderUnidades(); renderHistorial(); renderMateriales(); renderPersonal(); renderServicios();
       showToast(`Importados ${count} registros`);
     }
 
+
+    // ==========================================
+    // MÓDULO: PERSONAL INTERNADO Y NOVEDADES
+    // ==========================================
+    function setPersonalCatFilter(cat) {
+      personalCatFilter = cat;
+      ['all', 'Internado', 'Novedad', 'Alta'].forEach(c => {
+        const btn = document.getElementById(`pers-cat-${c}`);
+        if (!btn) return;
+        btn.className = c === cat
+          ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm'
+          : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600';
+      });
+      renderPersonal();
+    }
+
+    function renderPersonal() {
+      const container = document.getElementById('personal-cards-container');
+      if (!container) return;
+      const q = (document.getElementById('pers-search')?.value || '').trim().toLowerCase();
+
+      document.getElementById('pers-kpi-total').textContent = personalList.length;
+      document.getElementById('pers-kpi-internados').textContent = personalList.filter(p => p.categoria === 'Internado').length;
+      document.getElementById('pers-kpi-novedades').textContent = personalList.filter(p => p.categoria === 'Novedad').length;
+      document.getElementById('pers-kpi-altas').textContent = personalList.filter(p => p.categoria === 'Alta').length;
+
+      const filtered = personalList.filter(p => {
+        if (personalCatFilter !== 'all' && p.categoria !== personalCatFilter) return false;
+        if (q) {
+          const blob = `${p.jerarquia} ${p.lp} ${p.nombre} ${p.destino} ${p.nosocomio} ${p.direccion} ${p.ubicacion} ${p.diagnostico} ${p.actualizaciones} ${p.citaciones}`.toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm font-bold text-slate-600">No hay registros de personal para este filtro</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => {
+        let badgeCls = 'bg-rose-600 text-white';
+        let borderCls = 'border-rose-200';
+        if (p.categoria === 'Novedad') { badgeCls = 'bg-amber-500 text-slate-950'; borderCls = 'border-amber-200'; }
+        else if (p.categoria === 'Alta') { badgeCls = 'bg-emerald-600 text-white'; borderCls = 'border-emerald-200'; }
+
+        return `<div class="bg-white rounded-2xl border-2 ${borderCls} shadow-sm overflow-hidden flex flex-col justify-between">
+          <div class="p-5 space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${badgeCls}">${escapeHTML(p.categoria)}</span>
+                  <span class="text-xs font-mono font-bold text-slate-500">L.P. ${escapeHTML(p.lp)}</span>
+                  ${p.fechaDesde ? `<span class="text-xs font-semibold text-slate-500">· Desde: ${escapeHTML(p.fechaDesde)}</span>` : ''}
+                </div>
+                <h3 class="text-base font-black text-slate-900 mt-1.5">${escapeHTML(p.jerarquia)} ${escapeHTML(p.nombre)}</h3>
+                <p class="text-xs font-bold text-blue-700 uppercase mt-0.5">${escapeHTML(p.destino)}</p>
+              </div>
+            </div>
+
+            ${(p.nosocomio || p.ubicacion || p.direccion) ? `
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-xs space-y-1">
+              ${p.nosocomio ? `<div class="font-extrabold text-slate-900">🏥 ${escapeHTML(p.nosocomio)} ${p.ubicacion ? `<span class="text-rose-700">(${escapeHTML(p.ubicacion)})</span>` : ''}</div>` : ''}
+              ${p.direccion ? `<div class="text-slate-600">📍 ${escapeHTML(p.direccion)}</div>` : ''}
+            </div>` : ''}
+
+            <div class="text-xs text-slate-800 leading-relaxed">
+              <span class="font-bold text-slate-900">Situación / Diagnóstico:</span> ${escapeHTML(p.diagnostico)}
+            </div>
+
+            ${p.actualizaciones ? `
+            <div class="bg-blue-50/80 border border-blue-200 rounded-xl p-3 text-xs text-blue-950 whitespace-pre-line">
+              <span class="font-extrabold block text-blue-800 mb-0.5">Evolución / Actualizaciones:</span>${escapeHTML(p.actualizaciones)}
+            </div>` : ''}
+
+            ${p.citaciones ? `
+            <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-950">
+              <span class="font-extrabold">Citaciones / Licencia:</span> ${escapeHTML(p.citaciones)}
+            </div>` : ''}
+          </div>
+
+          <div class="px-5 py-3 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between gap-2">
+            <button type="button" onclick="openPersonalModal('${p.categoria}', '${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 shadow-xs">
+              Editar / Actualizar Parte
+            </button>
+            <button type="button" onclick="confirmDeletePersonal('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50">
+              Eliminar
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function openPersonalModal(defaultCat = 'Internado', editId = null) {
+      document.getElementById('form-personal').reset();
+      if (editId) {
+        const p = personalList.find(x => x.id === editId);
+        if (!p) return;
+        document.getElementById('modal-personal-title').textContent = `Editar: ${p.jerarquia} ${p.nombre}`;
+        document.getElementById('pers-edit-id').value = p.id;
+        document.getElementById('pers-categoria').value = p.categoria || 'Internado';
+        document.getElementById('pers-jerarquia').value = p.jerarquia || '';
+        document.getElementById('pers-lp').value = p.lp || '';
+        document.getElementById('pers-nombre').value = p.nombre || '';
+        document.getElementById('pers-destino').value = p.destino || '';
+        document.getElementById('pers-fecha-desde').value = p.fechaDesde || '';
+        document.getElementById('pers-nosocomio').value = p.nosocomio || '';
+        document.getElementById('pers-ubicacion').value = p.ubicacion || '';
+        document.getElementById('pers-direccion').value = p.direccion || '';
+        document.getElementById('pers-diagnostico').value = p.diagnostico || '';
+        document.getElementById('pers-actualizaciones').value = p.actualizaciones || '';
+        document.getElementById('pers-citaciones').value = p.citaciones || '';
+      } else {
+        document.getElementById('modal-personal-title').textContent = 'Registrar Personal Internado / Novedad';
+        document.getElementById('pers-edit-id').value = '';
+        document.getElementById('pers-categoria').value = defaultCat;
+        document.getElementById('pers-fecha-desde').value = formatDisplayDate(getLocalDateString(new Date()));
+      }
+      const m = document.getElementById('modal-personal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closePersonalModal() {
+      const m = document.getElementById('modal-personal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function handleSavePersonal(e) {
+      e.preventDefault();
+      const editId = document.getElementById('pers-edit-id').value;
+      const payload = {
+        categoria: document.getElementById('pers-categoria').value,
+        jerarquia: document.getElementById('pers-jerarquia').value.trim(),
+        lp: document.getElementById('pers-lp').value.trim(),
+        nombre: document.getElementById('pers-nombre').value.trim().toUpperCase(),
+        destino: document.getElementById('pers-destino').value.trim(),
+        fechaDesde: document.getElementById('pers-fecha-desde').value.trim(),
+        nosocomio: document.getElementById('pers-nosocomio').value.trim(),
+        ubicacion: document.getElementById('pers-ubicacion').value.trim(),
+        direccion: document.getElementById('pers-direccion').value.trim(),
+        diagnostico: document.getElementById('pers-diagnostico').value.trim(),
+        actualizaciones: document.getElementById('pers-actualizaciones').value.trim(),
+        citaciones: document.getElementById('pers-citaciones').value.trim()
+      };
+      if (editId) {
+        const idx = personalList.findIndex(x => x.id === editId);
+        if (idx !== -1) personalList[idx] = { ...personalList[idx], ...payload };
+      } else {
+        personalList.unshift({ id: 'PERS-' + Date.now(), ...payload });
+      }
+      saveData();
+      closePersonalModal();
+      renderPersonal();
+      showToast(editId ? 'Registro de personal actualizado' : 'Personal registrado');
+    }
+
+    function confirmDeletePersonal(id) {
+      openConfirmModal('Eliminar registro de personal', '¿Eliminar este efectivo del listado?', () => {
+        personalList = personalList.filter(p => p.id !== id);
+        saveData();
+        renderPersonal();
+        showToast('Registro eliminado');
+      });
+    }
+
+    function openImportPersonalModal() {
+      document.getElementById('import-personal-text').value = '';
+      const m = document.getElementById('modal-import-personal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeImportPersonalModal() {
+      const m = document.getElementById('modal-import-personal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function processImportPersonalText() {
+      const raw = document.getElementById('import-personal-text').value.trim();
+      if (!raw) { showToast('Pegá el texto primero'); return; }
+      const blocks = raw.split(/(?=\*?REFERENTE\s*[-:])/i).map(b => b.trim()).filter(b => /REFERENTE/i.test(b));
+      if (!blocks.length) {
+        showToast('No se encontraron bloques que comiencen con REFERENTE');
+        return;
+      }
+
+      let added = 0;
+      blocks.forEach((blk, idx) => {
+        const lines = blk.split(/
+?
+/).map(l => l.trim()).filter(Boolean);
+        const header = lines[0].replace(/\*/g, '').replace(/^REFERENTE\s*[-:]\s*/i, '').trim();
+        const body = lines.slice(1).join('
+');
+
+        let jerarquia = 'Efectivo';
+        let lp = '-';
+        let nombre = header;
+        let destino = '-';
+
+        const mHeader = header.match(/^(.*?)\s+L\.?P\.?\s*([\d.]+)\s+(.*?)\s*-\s*(.+)$/i);
+        if (mHeader) {
+          jerarquia = mHeader[1].trim();
+          lp = mHeader[2].trim();
+          nombre = mHeader[3].trim();
+          destino = mHeader[4].replace(/\.-$/, '').trim();
+        }
+
+        const mDesde = body.match(/Internado desde el\s+([^:]+):/i);
+        const fechaDesde = mDesde ? mDesde[1].trim() : '';
+
+        const actLines = lines.slice(1).filter(l => /^Actualizaci[oó]n/i.test(l));
+        const citLines = lines.slice(1).filter(l => /Citaciones|Lic\.\s*m[eé]dica/i.test(l));
+        const diagLines = lines.slice(1).filter(l => !/^Actualizaci[oó]n/i.test(l));
+
+        personalList.push({
+          id: 'PERS-IMP-' + Date.now() + '-' + idx,
+          categoria: 'Internado',
+          jerarquia,
+          lp,
+          nombre,
+          destino,
+          fechaDesde,
+          nosocomio: '',
+          direccion: '',
+          ubicacion: '',
+          diagnostico: diagLines.join(' '),
+          actualizaciones: actLines.join('
+'),
+          citaciones: citLines.join(' ')
+        });
+        added++;
+      });
+
+      saveData();
+      closeImportPersonalModal();
+      renderPersonal();
+      showToast(`Importados ${added} registros de personal`);
+    }
+
+    function copyPartePersonalText() {
+      const internados = personalList.filter(p => p.categoria === 'Internado');
+      const otras = personalList.filter(p => p.categoria === 'Novedad');
+      const out = ['*PERSONAL INTERNADO:*', ''];
+
+      internados.forEach(p => {
+        out.push(`*REFERENTE - ${p.jerarquia.toUpperCase()} L.P. ${p.lp} ${p.nombre.toUpperCase()} - ${p.destino.toUpperCase()}.-*`);
+        const det = [];
+        if (p.fechaDesde) det.push(`Internado desde el ${p.fechaDesde}:`);
+        if (p.nosocomio) det.push(`${p.nosocomio}${p.direccion ? ` (${p.direccion})` : ''}${p.ubicacion ? `, ${p.ubicacion}` : ''}.`);
+        if (p.diagnostico) det.push(p.diagnostico);
+        if (det.length) out.push(det.join(' '));
+        if (p.actualizaciones) out.push(p.actualizaciones);
+        if (p.citaciones) out.push(p.citaciones);
+        out.push('');
+      });
+
+      if (otras.length > 0) {
+        out.push('*OTRAS NOVEDADES DE PERSONAL:*', '');
+        otras.forEach(p => {
+          out.push(`• ${p.jerarquia} L.P. ${p.lp} ${p.nombre} (${p.destino}): ${p.diagnostico}${p.actualizaciones ? ` | ${p.actualizaciones}` : ''}`);
+        });
+      }
+
+      const txt = out.join('
+').trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Parte de personal copiado')).catch(() => fallbackCopyText(txt));
+      } else {
+        fallbackCopyText(txt);
+      }
+    }
+
+    // ==========================================
+    // MÓDULO: SERVICIOS DEL DÍA DE LA FECHA
+    // ==========================================
+    function setServiciosCatFilter(cat) {
+      serviciosCatFilter = cat;
+      const mapBtn = {
+        'all': 'serv-cat-all',
+        'Servicio Prevencional': 'serv-cat-prev',
+        'Fuentes y Espejos de Agua': 'serv-cat-fuentes',
+        'Evento Deportivo': 'serv-cat-deportivo'
+      };
+      Object.entries(mapBtn).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = k === cat
+          ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm'
+          : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600';
+      });
+      renderServicios();
+    }
+
+    function getActiveServiciosDate() {
+      const el = document.getElementById('servicios-date');
+      if (el && el.value) return el.value;
+      const dates = [...new Set(serviciosList.map(s => s.fecha).filter(Boolean))].sort();
+      return dates[dates.length - 1] || getLocalDateString(new Date());
+    }
+
+    function renderServicios() {
+      const dateEl = document.getElementById('servicios-date');
+      if (dateEl && !dateEl.value) {
+        dateEl.value = getActiveServiciosDate();
+      }
+      const selDate = dateEl ? dateEl.value : getActiveServiciosDate();
+      const q = (document.getElementById('serv-search')?.value || '').trim().toLowerCase();
+
+      // Render Jefes de Guardia
+      const jefes = guardiaJefesByDate[selDate] || {
+        inspecciones: 'A designar',
+        servicio: 'A designar',
+        guardia: 'A designar',
+        reserva: 'A designar'
+      };
+      const jefesGrid = document.getElementById('servicios-jefes-grid');
+      if (jefesGrid) {
+        jefesGrid.innerHTML = [
+          { label: 'Jefe de Inspecciones', val: jefes.inspecciones },
+          { label: 'Jefe de Servicio', val: jefes.servicio },
+          { label: 'Jefe de Guardia', val: jefes.guardia },
+          { label: 'Jefe de Reserva', val: jefes.reserva }
+        ].map(j => `<div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700/70">
+          <div class="text-[10px] font-bold uppercase text-slate-400">${j.label}</div>
+          <div class="text-xs font-extrabold text-white mt-0.5">${escapeHTML(j.val || '-')}</div>
+        </div>`).join('');
+      }
+
+      const dayServices = serviciosList.filter(s => s.fecha === selDate);
+      document.getElementById('serv-kpi-total').textContent = dayServices.length;
+      document.getElementById('serv-kpi-prev').textContent = dayServices.filter(s => s.categoria === 'Servicio Prevencional').length;
+      document.getElementById('serv-kpi-fuentes').textContent = dayServices.filter(s => s.categoria === 'Fuentes y Espejos de Agua').length;
+      document.getElementById('serv-kpi-deportivos').textContent = dayServices.filter(s => s.categoria === 'Evento Deportivo' || s.categoria === 'Otro Servicio').length;
+
+      const filtered = dayServices.filter(s => {
+        if (serviciosCatFilter !== 'all' && s.categoria !== serviciosCatFilter) return false;
+        if (q) {
+          const blob = `${s.os} ${s.titulo} ${s.qth} ${s.horario} ${s.unidad} ${s.dependencia} ${s.personal}`.toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById('servicios-list-container');
+      if (!container) return;
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm font-bold text-slate-600">No hay servicios cargados para esta fecha o filtro</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(s => {
+        let badgeCls = 'bg-blue-600 text-white';
+        if (s.categoria === 'Fuentes y Espejos de Agua') badgeCls = 'bg-cyan-600 text-white';
+        else if (s.categoria === 'Evento Deportivo') badgeCls = 'bg-emerald-600 text-white';
+
+        return `<div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${badgeCls}">${escapeHTML(s.categoria)}</span>
+              ${s.os ? `<span class="text-xs font-mono font-extrabold text-slate-700">${escapeHTML(s.os)}</span>` : ''}
+              <h3 class="text-sm font-black text-slate-900">${escapeHTML(s.titulo)}</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openServicioModal('${s.id}')" class="px-3 py-1 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300">Editar</button>
+              <button type="button" onclick="confirmDeleteServicio('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50">Eliminar</button>
+            </div>
+          </div>
+          <div class="p-5 grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+            <div class="space-y-2 lg:col-span-1 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/70">
+              <div><span class="font-bold text-slate-500 uppercase block text-[10px]">QTH / Lugar</span><span class="font-bold text-slate-900">${escapeHTML(s.qth)}</span></div>
+              <div><span class="font-bold text-slate-500 uppercase block text-[10px]">Horario</span><span class="font-semibold text-blue-800">${escapeHTML(s.horario)}</span></div>
+              ${s.unidad ? `<div><span class="font-bold text-slate-500 uppercase block text-[10px]">Unidad</span><span class="font-bold text-slate-800">${escapeHTML(s.unidad)}</span></div>` : ''}
+              ${s.dependencia ? `<div><span class="font-bold text-slate-500 uppercase block text-[10px]">Dependencia</span><span class="font-semibold text-slate-700">${escapeHTML(s.dependencia)}</span></div>` : ''}
+            </div>
+            <div class="lg:col-span-2 bg-slate-50/50 p-3.5 rounded-xl border border-slate-200/70">
+              <span class="font-bold text-slate-500 uppercase block text-[10px] mb-1">Personal Designado / Fiscalización / Puestos</span>
+              <div class="text-xs text-slate-800 whitespace-pre-line leading-relaxed font-medium">${escapeHTML(s.personal || 'Sin personal detallado')}</div>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function openServicioModal(editId = null) {
+      document.getElementById('form-servicio').reset();
+      const selDate = getActiveServiciosDate();
+      if (editId) {
+        const s = serviciosList.find(x => x.id === editId);
+        if (!s) return;
+        document.getElementById('modal-servicio-title').textContent = 'Editar Servicio del Día';
+        document.getElementById('serv-edit-id').value = s.id;
+        document.getElementById('serv-fecha').value = s.fecha || selDate;
+        document.getElementById('serv-categoria').value = s.categoria || 'Servicio Prevencional';
+        document.getElementById('serv-os').value = s.os || '';
+        document.getElementById('serv-titulo').value = s.titulo || '';
+        document.getElementById('serv-qth').value = s.qth || '';
+        document.getElementById('serv-horario').value = s.horario || '';
+        document.getElementById('serv-unidad').value = s.unidad || '';
+        document.getElementById('serv-dependencia').value = s.dependencia || '';
+        document.getElementById('serv-personal').value = s.personal || '';
+      } else {
+        document.getElementById('modal-servicio-title').textContent = 'Cargar Servicio del Día';
+        document.getElementById('serv-edit-id').value = '';
+        document.getElementById('serv-fecha').value = selDate;
+      }
+      const m = document.getElementById('modal-servicio');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeServicioModal() {
+      const m = document.getElementById('modal-servicio');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function handleSaveServicio(e) {
+      e.preventDefault();
+      const editId = document.getElementById('serv-edit-id').value;
+      const payload = {
+        fecha: document.getElementById('serv-fecha').value,
+        categoria: document.getElementById('serv-categoria').value,
+        os: document.getElementById('serv-os').value.trim(),
+        titulo: document.getElementById('serv-titulo').value.trim(),
+        qth: document.getElementById('serv-qth').value.trim(),
+        horario: document.getElementById('serv-horario').value.trim(),
+        unidad: document.getElementById('serv-unidad').value.trim(),
+        dependencia: document.getElementById('serv-dependencia').value.trim(),
+        personal: document.getElementById('serv-personal').value.trim()
+      };
+      if (editId) {
+        const idx = serviciosList.findIndex(x => x.id === editId);
+        if (idx !== -1) serviciosList[idx] = { ...serviciosList[idx], ...payload };
+      } else {
+        serviciosList.push({ id: 'SERV-' + Date.now(), ...payload });
+      }
+      if (document.getElementById('servicios-date')) document.getElementById('servicios-date').value = payload.fecha;
+      saveData();
+      closeServicioModal();
+      renderServicios();
+      showToast(editId ? 'Servicio actualizado' : 'Servicio guardado');
+    }
+
+    function confirmDeleteServicio(id) {
+      openConfirmModal('Eliminar servicio', '¿Eliminar este servicio del día?', () => {
+        serviciosList = serviciosList.filter(s => s.id !== id);
+        saveData();
+        renderServicios();
+        showToast('Servicio eliminado');
+      });
+    }
+
+    function openJefesGuardiaModal() {
+      const selDate = getActiveServiciosDate();
+      const j = guardiaJefesByDate[selDate] || {};
+      document.getElementById('jefe-inspecciones').value = j.inspecciones || '';
+      document.getElementById('jefe-servicio').value = j.servicio || '';
+      document.getElementById('jefe-guardia').value = j.guardia || '';
+      document.getElementById('jefe-reserva').value = j.reserva || '';
+      const m = document.getElementById('modal-jefes');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeJefesGuardiaModal() {
+      const m = document.getElementById('modal-jefes');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function handleSaveJefesGuardia(e) {
+      e.preventDefault();
+      const selDate = getActiveServiciosDate();
+      guardiaJefesByDate[selDate] = {
+        inspecciones: document.getElementById('jefe-inspecciones').value.trim(),
+        servicio: document.getElementById('jefe-servicio').value.trim(),
+        guardia: document.getElementById('jefe-guardia').value.trim(),
+        reserva: document.getElementById('jefe-reserva').value.trim()
+      };
+      saveData();
+      closeJefesGuardiaModal();
+      renderServicios();
+      showToast('Jefes de guardia actualizados');
+    }
+
+    function openImportServiciosModal() {
+      document.getElementById('import-servicios-text').value = '';
+      const m = document.getElementById('modal-import-servicios');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeImportServiciosModal() {
+      const m = document.getElementById('modal-import-servicios');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function handleServiciosDocxUpload(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      if (file.name.toLowerCase().endsWith('.txt')) {
+        const r = new FileReader();
+        r.onload = e => {
+          openImportServiciosModal();
+          document.getElementById('import-servicios-text').value = e.target.result || '';
+        };
+        r.readAsText(file);
+        ev.target.value = '';
+        return;
+      }
+
+      if (typeof mammoth === 'undefined') {
+        showToast('No cargó el lector Word; pegá el texto en "Pegar Orden"');
+        ev.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        mammoth.extractRawText({ arrayBuffer: e.target.result })
+          .then(res => {
+            openImportServiciosModal();
+            document.getElementById('import-servicios-text').value = res.value || '';
+            showToast(`Documento "${file.name}" leído. Revisá y tocá Procesar e Importar.`);
+          })
+          .catch(() => showToast('No se pudo leer el archivo Word'));
+      };
+      reader.readAsArrayBuffer(file);
+      ev.target.value = '';
+    }
+
+    function processImportServiciosText() {
+      const raw = document.getElementById('import-servicios-text').value.trim();
+      if (!raw) { showToast('Pegá primero el contenido'); return; }
+      const selDate = getActiveServiciosDate();
+
+      // Extract Jefes de Guardia if present
+      const mInsp = raw.match(/JEFE DE INSPECCIONES:\s*(.+)/i);
+      const mServ = raw.match(/JEFE DE SERVICIO:\s*(.+)/i);
+      const mGdia = raw.match(/JEFE DE GUARDIA:\s*(.+)/i);
+      const mRes = raw.match(/JEFE DE RESERVA:\s*(.+)/i);
+      if (mInsp || mServ || mGdia || mRes) {
+        guardiaJefesByDate[selDate] = {
+          inspecciones: mInsp ? mInsp[1].replace(/\.$/, '').trim() : '',
+          servicio: mServ ? mServ[1].replace(/\.$/, '').trim() : '',
+          guardia: mGdia ? mGdia[1].replace(/\.$/, '').trim() : '',
+          reserva: mRes ? mRes[1].replace(/\.$/, '').trim() : ''
+        };
+      }
+
+      // Split into sections: SERVICIOS vs EVENTOS DEPORTIVOS
+      const parts = raw.split(/EVENTOS DEPORTIVOS/i);
+      const mainBlock = parts[0] || '';
+      const sportBlock = parts[1] || '';
+
+      const newItems = [];
+      const parseNumberedEntries = (txt, defaultCat) => {
+        const chunks = txt.split(/
+(?=\d{2}\s*[-–])/);
+        chunks.forEach((ch, idx) => {
+          const lines = ch.split(/
+?
+/).map(l => l.trim()).filter(Boolean);
+          if (!lines.length || !/^\d{2}\s*[-–]/.test(lines[0])) return;
+          const first = lines[0];
+          const isFuentes = /FUENTES Y\/O ESPEJOS DE AGUA/i.test(first);
+          const qthLine = lines.find(l => /^QTH:/i.test(l));
+          const horLines = lines.filter(l => /^HORARIO/i.test(l));
+          const uniLine = lines.find(l => /^UNIDAD:/i.test(l));
+          const persLine = lines.find(l => /^PERSONAL:/i.test(l));
+
+          newItems.push({
+            id: 'SERV-IMP-' + Date.now() + '-' + newItems.length + '-' + idx,
+            fecha: selDate,
+            categoria: isFuentes ? 'Fuentes y Espejos de Agua' : defaultCat,
+            os: first.slice(0, 22).trim(),
+            titulo: first,
+            qth: qthLine ? qthLine.replace(/^QTH:\s*/i, '').trim() : (isFuentes ? 'Plazas, Parques y Espejos de Agua CABA' : '-'),
+            horario: horLines.length ? horLines.join(' | ') : (isFuentes ? '12:00 a 20:00 Hs / 14:00 a 22:00 Hs' : '-'),
+            unidad: uniLine ? uniLine.replace(/^UNIDAD:\s*/i, '').trim() : '',
+            dependencia: persLine ? persLine.replace(/^PERSONAL:\s*/i, '').trim() : '',
+            personal: lines.slice(1).join('
+')
+          });
+        });
+      };
+
+      parseNumberedEntries(mainBlock, 'Servicio Prevencional');
+      if (sportBlock) parseNumberedEntries(sportBlock, 'Evento Deportivo');
+
+      if (!newItems.length) {
+        newItems.push({
+          id: 'SERV-IMP-' + Date.now(),
+          fecha: selDate,
+          categoria: 'Servicio Prevencional',
+          os: 'ORDEN DEL DÍA',
+          titulo: 'SERVICIOS DEL DÍA IMPORTADOS',
+          qth: 'CABA',
+          horario: 'Según Orden',
+          unidad: '',
+          dependencia: '',
+          personal: raw
+        });
+      }
+
+      serviciosList = [...serviciosList.filter(s => s.fecha !== selDate), ...newItems];
+      saveData();
+      closeImportServiciosModal();
+      renderServicios();
+      showToast(`Importados ${newItems.length} servicios para el ${formatDisplayDate(selDate)}`);
+    }
+
+    function copyParteServiciosText() {
+      const selDate = getActiveServiciosDate();
+      const j = guardiaJefesByDate[selDate] || {};
+      const dayItems = serviciosList.filter(s => s.fecha === selDate);
+      const out = [
+        `*GUARDIA DEL DÍA ${formatDisplayDate(selDate)}*`,
+        `JEFE DE INSPECCIONES: ${j.inspecciones || '-'}`,
+        `JEFE DE SERVICIO: ${j.servicio || '-'}`,
+        `JEFE DE GUARDIA: ${j.guardia || '-'}`,
+        `JEFE DE RESERVA: ${j.reserva || '-'}`,
+        '----------------------------------------',
+        '*SERVICIOS DEL DÍA:*',
+        ''
+      ];
+
+      dayItems.forEach(s => {
+        out.push(`*${s.titulo}*`);
+        if (s.qth) out.push(`QTH: ${s.qth}`);
+        if (s.horario) out.push(`HORARIO: ${s.horario}`);
+        if (s.unidad) out.push(`UNIDAD: ${s.unidad}`);
+        if (s.dependencia) out.push(`PERSONAL: ${s.dependencia}`);
+        if (s.personal) out.push(s.personal);
+        out.push('');
+      });
+
+      const txt = out.join('
+').trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Servicios del día copiados al portapapeles')).catch(() => fallbackCopyText(txt));
+      } else {
+        fallbackCopyText(txt);
+      }
+    }
+
     function downloadFullBackupJSON() {
-      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), units, novedades, materiales }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), units, novedades, materiales, personalList, serviciosList, guardiaJefesByDate }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = `respaldo_flota_${getLocalDateString(new Date())}.json`;
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
@@ -2132,7 +3397,10 @@
           if (Array.isArray(p.units)) units = p.units;
           if (Array.isArray(p.novedades)) novedades = p.novedades;
           if (Array.isArray(p.materiales)) materiales = p.materiales;
-          saveData(); renderTableroVisual(); renderPanel(); renderUnidades(); renderHistorial(); renderMateriales();
+          if (Array.isArray(p.personalList)) personalList = p.personalList;
+          if (Array.isArray(p.serviciosList)) serviciosList = p.serviciosList;
+          if (p.guardiaJefesByDate) guardiaJefesByDate = p.guardiaJefesByDate;
+          saveData(); renderTableroVisual(); renderPanel(); renderUnidades(); renderHistorial(); renderMateriales(); renderPersonal(); renderServicios();
           showToast('Respaldo cargado');
         } catch { showToast('JSON inválido'); }
       };
@@ -2157,12 +3425,12 @@
       if (type === 'demo') {
         openConfirmModal('Restaurar datos de ejemplo', '¿Reemplazar datos actuales por los de ejemplo?', () => {
           const d = generateDemoData(); units = d.demoUnits; novedades = d.demoNovedades; materiales = d.demoMateriales;
-          saveData(); setTodayDate(); renderUnidades(); renderHistorial(); renderMateriales(); showToast('Datos de ejemplo restaurados');
+          saveData(); setTodayDate(); renderUnidades(); renderHistorial(); renderMateriales(); renderPersonal(); renderServicios(); showToast('Datos de ejemplo restaurados');
         });
       } else {
         openConfirmModal('Vaciar todos los datos', '¿Borrar todas las unidades, novedades y materiales?', () => {
           units = []; novedades = []; materiales = [];
-          saveData(); renderTableroVisual(); renderPanel(); renderUnidades(); renderHistorial(); renderMateriales(); showToast('Datos vaciados');
+          saveData(); renderTableroVisual(); renderPanel(); renderUnidades(); renderHistorial(); renderMateriales(); renderPersonal(); renderServicios(); showToast('Datos vaciados');
         });
       }
     }
@@ -2188,6 +3456,8 @@
       populateUnitSelects();
       renderUnidades();
       renderMateriales();
+      renderPersonal();
+      renderServicios();
       updateLiveClock();
       setInterval(updateLiveClock, 1000);
     });
