@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tablero Rápido Operativo — Módulo Separado</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="bg-slate-100 text-slate-800 font-['Inter',sans-serif] antialiased">
+  <div class="max-w-[1600px] mx-auto p-4 lg:p-6 space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Módulo Separado para Merge</span>
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight mt-0.5">Tablero Rápido Operativo</h1>
+        <p class="text-xs text-slate-500 mt-0.5">Vista rápida por dependencia y estado operativo, lista para integrar al index.html principal.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="text" id="rapido-search" oninput="renderTableroRapido()" placeholder="Buscar móvil o base..." class="px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-blue-500" />
+        <button type="button" onclick="renderTableroRapido()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800">Actualizar</button>
+      </div>
+    </div>
+
+    <div id="tablero-rapido-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+  </div>
+
+  <script>
+    const RAPIDO_STORAGE_KEYS = {
+      UNITS: 'cob_flota_unidades_v1',
+      NOVEDADES: 'cob_flota_novedades_v1'
+    };
+    const RAPIDO_AVAILABLE_STATES = ['En servicio', 'Reserva'];
+
+    function escapeRapidoHTML(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function normalizeRapidoBase(rawBase) {
+      let s = String(rawBase || '').trim().toUpperCase();
+      if (!s) return 'SIN BASE';
+      return s.replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    function getRapidoUnitStatus(unit, novedades) {
+      const relevant = (novedades || [])
+        .filter(n => n.unitId === unit.id)
+        .sort((a, b) => (a.fechaHora || '').localeCompare(b.fechaHora || ''));
+      if (relevant.length > 0) {
+        const latest = relevant[relevant.length - 1];
+        return {
+          estado: latest.estado,
+          disponible: Boolean(latest.disponible),
+          motivo: latest.motivo || ''
+        };
+      }
+      return {
+        estado: unit.estadoBase || 'En servicio',
+        disponible: RAPIDO_AVAILABLE_STATES.includes(unit.estadoBase || 'En servicio'),
+        motivo: ''
+      };
+    }
+
+    function renderTableroRapido() {
+      const grid = document.getElementById('tablero-rapido-grid');
+      if (!grid) return;
+
+      let units = [];
+      let novedades = [];
+      try {
+        units = JSON.parse(localStorage.getItem(RAPIDO_STORAGE_KEYS.UNITS) || '[]');
+        novedades = JSON.parse(localStorage.getItem(RAPIDO_STORAGE_KEYS.NOVEDADES) || '[]');
+      } catch (e) {
+        units = [];
+        novedades = [];
+      }
+
+      if (!Array.isArray(units) || units.length === 0) {
+        if (Array.isArray(window.units) && window.units.length > 0) {
+          units = window.units;
+          novedades = Array.isArray(window.novedades) ? window.novedades : [];
+        }
+      }
+
+      const q = (document.getElementById('rapido-search')?.value || '').trim().toLowerCase();
+      const baseMap = new Map();
+
+      units.forEach(unit => {
+        const st = getRapidoUnitStatus(unit, novedades);
+        const b = normalizeRapidoBase(unit.base);
+        if (q) {
+          const hay = `${unit.interno || ''} ${unit.tipo || ''} ${b} ${st.estado || ''} ${st.motivo || ''}`.toLowerCase();
+          if (!hay.includes(q)) return;
+        }
+        if (!baseMap.has(b)) baseMap.set(b, []);
+        baseMap.get(b).push({ unit, st });
+      });
+
+      const bases = [...baseMap.keys()].sort((a, b) => a.localeCompare(b, 'es'));
+      if (bases.length === 0) {
+        grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm font-bold text-slate-600">No hay unidades cargadas para mostrar en el Tablero Rápido.</div>';
+        return;
+      }
+
+      grid.innerHTML = bases.map(baseName => {
+        const items = baseMap.get(baseName).map(({ unit, st }) => {
+          const badge = st.disponible
+            ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 text-emerald-800">DISP.</span>'
+            : '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-600 text-white">F/S</span>';
+          const clickHandler = typeof window.openNovedadModal === 'function'
+            ? `onclick="window.openNovedadModal('${escapeRapidoHTML(unit.id)}')"`
+            : '';
+          return `<div ${clickHandler} class="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg hover:bg-slate-100 cursor-pointer">
+            <span class="text-xs font-bold text-slate-900 truncate">${escapeRapidoHTML(unit.interno)} <span class="font-normal text-slate-500">(${escapeRapidoHTML(unit.tipo)})</span></span>
+            ${badge}
+          </div>`;
+        }).join('');
+
+        return `<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-900 text-white text-xs font-extrabold uppercase">${escapeRapidoHTML(baseName)}</div>
+          <div class="p-2.5 divide-y divide-slate-100">${items}</div>
+        </div>`;
+      }).join('');
+    }
+
+    window.addEventListener('DOMContentLoaded', renderTableroRapido);
+  </script>
+</body>
+</html>
