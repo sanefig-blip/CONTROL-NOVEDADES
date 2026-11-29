@@ -127,6 +127,19 @@
       </div>
     </aside>
 
+    <!-- Barra Superior Móvil / Tablet -->
+    <div class="lg:hidden bg-slate-900 text-white px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span id="mobile-cloud-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="mobile-cloud-text" class="text-xs font-bold text-slate-300">Local</span>
+        <span class="text-slate-600">|</span>
+        <span id="mobile-clock" class="text-xs font-mono text-slate-300 tabular-nums">--:--</span>
+      </div>
+      <button type="button" onclick="connectOnlineRoom()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+        Sincronizar Online
+      </button>
+    </div>
+
     <!-- Área Principal de Contenido -->
     <main class="flex-1 flex flex-col min-w-0">
 
@@ -164,7 +177,14 @@
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
               </svg>
-              <span>Copiar Parte</span>
+              <span>Copiar Flota</span>
+            </button>
+
+            <button type="button" onclick="copyParteDiarioCompleto()" title="Copia Flota + Personal Internado + Servicios del Día" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Parte Completo</span>
             </button>
 
             <button type="button" onclick="exportModeloFinalCSV()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-all flex items-center gap-2 shadow-sm">
@@ -225,16 +245,24 @@
           </div>
         </div>
 
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">Totales por Estación / Base</h3>
-              <span class="text-xs text-slate-400">(Clic en una estación para filtrar)</span>
-            </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="setTableroFilter('all')" id="vis-filter-all" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all">Todas las bases</button>
-              <button type="button" onclick="setTableroFilter('fs-only')" id="vis-filter-fs" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition-all">Solo No Disponibles / F/S</button>
-              <button type="button" onclick="setTableroFilter('ok-only')" id="vis-filter-ok" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-all">Solo Para Servicio</button>
+              <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button type="button" onclick="setTableroGroupBy('base')" id="vis-group-base" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white shadow-xs transition-all">Por Estación / Base</button>
+                <button type="button" onclick="setTableroGroupBy('tipo')" id="vis-group-tipo" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">Por Tipo de Unidad</button>
+              </div>
+              <span id="tablero-totales-hint" class="text-xs text-slate-400">(Clic en una tarjeta resumen para filtrar)</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="relative flex-1 sm:flex-initial min-w-[220px]">
+                <input type="text" id="tablero-search" oninput="renderTableroVisual()" placeholder="Buscar móvil, tipo o base..." class="w-full pl-3 pr-7 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-blue-500" />
+                <button type="button" onclick="document.getElementById('tablero-search').value=''; renderTableroVisual();" title="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs">✕</button>
+              </div>
+              <button type="button" onclick="setTableroFilter('all')" id="vis-filter-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all">Todas</button>
+              <button type="button" onclick="setTableroFilter('fs-only')" id="vis-filter-fs" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition-all">Solo F/S</button>
+              <button type="button" onclick="setTableroFilter('ok-only')" id="vis-filter-ok" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-all">Para Servicio</button>
             </div>
           </div>
 
@@ -1191,6 +1219,10 @@
         }
         if (msg) msg.textContent = 'Conectá una sala online para compartir novedades en tiempo real entre varias PCs.';
       }
+      const mDot = document.getElementById('mobile-cloud-dot');
+      const mTxt = document.getElementById('mobile-cloud-text');
+      if (mDot) mDot.className = mode === 'online' ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse' : 'w-2 h-2 rounded-full bg-amber-400';
+      if (mTxt) mTxt.textContent = mode === 'online' ? `Online (${roomName})` : 'Local';
     }
 
     async function ensureCloudAuth() {
@@ -1330,7 +1362,8 @@
     let personalCatFilter = 'all';
     let serviciosCatFilter = 'all';
     let tableroModeFilter = 'all';
-    let tableroSelectedBase = 'all';
+    let tableroGroupBy = 'base';
+    let tableroSelectedGroup = 'all';
     let pendingConfirmCallback = null;
 
     function getFlotaStateSnapshot() {
@@ -1855,19 +1888,81 @@
       renderPanel();
     }
 
-    function setTableroFilter(mode) {
-      tableroModeFilter = mode;
+    function setTableroGroupBy(mode) {
+      tableroGroupBy = mode;
+      tableroSelectedGroup = 'all';
+      const btnBase = document.getElementById('vis-group-base');
+      const btnTipo = document.getElementById('vis-group-tipo');
+      if (btnBase && btnTipo) {
+        if (mode === 'base') {
+          btnBase.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white shadow-xs transition-all';
+          btnTipo.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all';
+        } else {
+          btnTipo.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white shadow-xs transition-all';
+          btnBase.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all';
+        }
+      }
       renderTableroVisual();
     }
 
-    function toggleTableroBase(baseName) {
-      tableroSelectedBase = tableroSelectedBase === baseName ? 'all' : baseName;
+    function setTableroFilter(mode) {
+      tableroModeFilter = mode;
+      const fAll = document.getElementById('vis-filter-all');
+      const fFs = document.getElementById('vis-filter-fs');
+      const fOk = document.getElementById('vis-filter-ok');
+      if (fAll && fFs && fOk) {
+        fAll.className = mode === 'all'
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all';
+        fFs.className = mode === 'fs-only'
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-xs transition-all'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition-all';
+        fOk.className = mode === 'ok-only'
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs transition-all'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-all';
+      }
       renderTableroVisual();
+    }
+
+    function toggleTableroGroup(groupName) {
+      tableroSelectedGroup = tableroSelectedGroup === groupName ? 'all' : groupName;
+      renderTableroVisual();
+    }
+
+    function quickChangeUnitStatus(unitId, targetEstado) {
+      const unit = units.find(u => u.id === unitId);
+      if (!unit) return;
+      const selectedDate = document.getElementById('tablero-date')?.value || document.getElementById('panel-date')?.value || getLocalDateString(new Date());
+      const fechaHora = getLocalDateTimeInputString(selectedDate, new Date());
+      const isAvail = AVAILABLE_STATES.includes(targetEstado);
+      let motivo = targetEstado === 'En servicio' ? 'Habilitada para servicio' : 'Pasa a reserva operativa';
+
+      if (!isAvail) {
+        const resp = prompt(`Motivo de ${targetEstado} para ${unit.interno}:`, '');
+        if (resp === null) return;
+        motivo = resp.trim() || `${targetEstado} sin detalle`;
+      }
+
+      novedades.push({
+        id: 'NOV-' + Date.now(),
+        unitId: unit.id,
+        estado: targetEstado,
+        disponible: isAvail,
+        fechaHora,
+        motivo,
+        operador: 'Guardia'
+      });
+      saveData();
+      renderTableroVisual();
+      renderPanel();
+      renderHistorial();
+      showToast(`${unit.interno} → ${targetEstado}`);
     }
 
     function renderTableroVisual() {
       const dateInputEl = document.getElementById('tablero-date') || document.getElementById('panel-date');
       const selectedDate = (dateInputEl && dateInputEl.value) ? dateInputEl.value : getLocalDateString(new Date());
+      const q = (document.getElementById('tablero-search')?.value || '').trim().toLowerCase();
       const evaluated = units.map(unit => ({ unit, status: getUnitStatusForDate(unit, selectedDate) }));
 
       const total = evaluated.length;
@@ -1883,38 +1978,49 @@
       document.getElementById('vis-kpi-taller').textContent = tal;
       document.getElementById('vis-kpi-fs').textContent = fs;
 
-      const baseMap = new Map();
+      const groupMap = new Map();
       evaluated.forEach(item => {
-        const b = normalizeBaseName(item.unit.base || 'Sin Base');
-        if (!baseMap.has(b)) baseMap.set(b, { base: b, items: [], total: 0, disp: 0, noDisp: 0 });
-        const e = baseMap.get(b);
+        const key = tableroGroupBy === 'tipo'
+          ? (normalizeTipoUnidad(item.unit.tipo) || 'Unidad')
+          : normalizeBaseName(item.unit.base || 'Sin Base');
+        if (!groupMap.has(key)) groupMap.set(key, { name: key, items: [], total: 0, disp: 0, noDisp: 0 });
+        const e = groupMap.get(key);
         e.items.push(item);
         e.total += 1;
         if (item.status.disponible) e.disp += 1; else e.noDisp += 1;
       });
-      const sortedBases = [...baseMap.values()].sort((a, b) => compareBasesOperativo(a.base, b.base));
 
-      document.getElementById('tablero-totales-grid').innerHTML = sortedBases.map(b => {
-        const sel = tableroSelectedBase === b.base ? 'ring-2 ring-blue-600 border-blue-600 bg-blue-50/50' : 'border-slate-200 bg-slate-50/70';
-        return `<button type="button" data-base="${escapeHTML(b.base)}" onclick="toggleTableroBase(this.dataset.base)" class="text-left p-3 rounded-xl border ${sel}">
+      const sortedGroups = [...groupMap.values()].sort((a, b) => {
+        if (tableroGroupBy === 'tipo') return b.total - a.total || a.name.localeCompare(b.name, 'es');
+        return compareBasesOperativo(a.name, b.name);
+      });
+
+      document.getElementById('tablero-totales-grid').innerHTML = sortedGroups.map(g => {
+        const sel = tableroSelectedGroup === g.name ? 'ring-2 ring-blue-600 border-blue-600 bg-blue-50/60' : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100/80';
+        return `<button type="button" data-group="${escapeHTML(g.name)}" onclick="toggleTableroGroup(this.dataset.group)" class="text-left p-3 rounded-xl border transition-all ${sel}">
           <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHTML(b.base)}</span>
-            <span class="text-[11px] font-black px-1.5 py-0.5 rounded bg-slate-200 text-slate-800">${b.total}</span>
+            <span class="text-xs font-extrabold text-slate-900 truncate" title="${escapeHTML(g.name)}">${escapeHTML(g.name)}</span>
+            <span class="text-[11px] font-black px-1.5 py-0.5 rounded bg-slate-200 text-slate-800">${g.total}</span>
           </div>
           <div class="mt-2 flex items-center gap-2 text-[11px] font-bold">
-            <span class="text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">✓ ${b.disp}</span>
-            ${b.noDisp > 0 ? `<span class="text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded">✕ ${b.noDisp} F/S</span>` : `<span class="text-slate-400">0 F/S</span>`}
+            <span class="text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">✓ ${g.disp}</span>
+            ${g.noDisp > 0 ? `<span class="text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded">✕ ${g.noDisp} F/S</span>` : `<span class="text-slate-400">0 F/S</span>`}
           </div>
         </button>`;
       }).join('');
 
-      const visibleBases = tableroSelectedBase === 'all' ? sortedBases : sortedBases.filter(b => b.base === tableroSelectedBase);
-      document.getElementById('tablero-estaciones-container').innerHTML = visibleBases.map(b => {
-        const filtered = b.items.filter(({ status }) => {
+      const visibleGroups = tableroSelectedGroup === 'all' ? sortedGroups : sortedGroups.filter(g => g.name === tableroSelectedGroup);
+      document.getElementById('tablero-estaciones-container').innerHTML = visibleGroups.map(g => {
+        const filtered = g.items.filter(({ unit, status }) => {
           if (tableroModeFilter === 'fs-only' && status.disponible) return false;
           if (tableroModeFilter === 'ok-only' && !status.disponible) return false;
+          if (q) {
+            const hay = `${unit.interno} ${unit.patente || ''} ${unit.tipo} ${normalizeBaseName(unit.base)} ${status.estado} ${status.motivo}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
           return true;
-        });
+        }).sort((a, b) => compareBasesOperativo(a.unit.base, b.unit.base) || a.unit.interno.localeCompare(b.unit.interno));
+
         if (filtered.length === 0) return '';
         const cards = filtered.map(({ unit, status }) => {
           let cls = 'bg-emerald-50/80 border-emerald-300';
@@ -1927,34 +2033,45 @@
             ? `openEditNovedadModal('${status.novedadId}')`
             : `openUnitModal('${unit.id}')`;
 
+          const secondaryLine = tableroGroupBy === 'tipo'
+            ? `<p class="text-[11px] font-bold text-blue-800 uppercase truncate">${escapeHTML(normalizeBaseName(unit.base))}</p>`
+            : `<p class="text-xs font-semibold text-slate-600">${escapeHTML(unit.tipo)}${unit.patente ? ` · <span class="font-mono text-[11px]">${escapeHTML(unit.patente)}</span>` : ''}</p>`;
+
           return `<div class="rounded-xl border-2 p-3.5 ${cls} hover:shadow-md transition-all flex flex-col justify-between">
             <div onclick="openNovedadModal('${unit.id}')" class="cursor-pointer">
               <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="text-sm font-black text-slate-900">${escapeHTML(unit.interno)}</div>
-                  <p class="text-xs font-semibold text-slate-600">${escapeHTML(unit.tipo)}</p>
+                <div class="min-w-0">
+                  <div class="text-sm font-black text-slate-900 truncate">${escapeHTML(unit.interno)}</div>
+                  ${secondaryLine}
                 </div>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${pill}">${escapeHTML(status.estado)}</span>
+                <span class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${pill}">${escapeHTML(status.estado)}</span>
               </div>
               <p class="text-[11px] text-slate-700 mt-2 line-clamp-2">${escapeHTML(status.motivo)}</p>
             </div>
-            <div class="mt-3 pt-2 border-t border-slate-900/10 flex items-center justify-between gap-1.5">
-              <button type="button" onclick="${editAction}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/90 hover:bg-white text-slate-800 border border-slate-300/80 shadow-xs transition-colors">
-                Editar
-              </button>
-              <button type="button" onclick="openNovedadModal('${unit.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-600/10 hover:bg-blue-600 text-blue-800 hover:text-white transition-colors">
-                + Novedad
-              </button>
+            <div class="mt-3 pt-2 border-t border-slate-900/10 space-y-1.5">
+              <div class="flex items-center gap-1">
+                ${status.estado !== 'En servicio' ? `<button type="button" onclick="quickChangeUnitStatus('${unit.id}', 'En servicio')" title="Pasar a En Servicio" class="flex-1 py-1 rounded-md text-[10px] font-extrabold bg-emerald-600/15 hover:bg-emerald-600 text-emerald-900 hover:text-white transition-colors">✓ Serv.</button>` : ''}
+                ${status.estado !== 'Reserva' ? `<button type="button" onclick="quickChangeUnitStatus('${unit.id}', 'Reserva')" title="Pasar a Reserva" class="flex-1 py-1 rounded-md text-[10px] font-extrabold bg-teal-600/15 hover:bg-teal-600 text-teal-900 hover:text-white transition-colors">Res.</button>` : ''}
+                ${status.disponible ? `<button type="button" onclick="quickChangeUnitStatus('${unit.id}', 'Fuera de servicio')" title="Marcar Fuera de Servicio" class="flex-1 py-1 rounded-md text-[10px] font-extrabold bg-rose-600/15 hover:bg-rose-600 text-rose-900 hover:text-white transition-colors">✕ F/S</button>` : ''}
+              </div>
+              <div class="flex items-center justify-between gap-1.5">
+                <button type="button" onclick="${editAction}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/90 hover:bg-white text-slate-800 border border-slate-300/80 shadow-xs transition-colors">
+                  Editar
+                </button>
+                <button type="button" onclick="openNovedadModal('${unit.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-600/10 hover:bg-blue-600 text-blue-800 hover:text-white transition-colors">
+                  + Novedad
+                </button>
+              </div>
             </div>
           </div>`;
         }).join('');
         return `<div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
           <div class="px-5 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
-            <h4 class="text-sm font-extrabold uppercase">${escapeHTML(b.base)}</h4>
+            <h4 class="text-sm font-extrabold uppercase">${escapeHTML(g.name)}</h4>
             <div class="flex items-center gap-2 text-xs font-bold">
-              <span class="px-2.5 py-0.5 rounded-lg bg-slate-800">Total: ${b.total}</span>
-              <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300">Para Servicio: ${b.disp}</span>
-              ${b.noDisp > 0 ? `<span class="px-2.5 py-0.5 rounded-lg bg-rose-500/20 text-rose-300">F/S: ${b.noDisp}</span>` : ''}
+              <span class="px-2.5 py-0.5 rounded-lg bg-slate-800">Total: ${g.total}</span>
+              <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300">Para Servicio: ${g.disp}</span>
+              ${g.noDisp > 0 ? `<span class="px-2.5 py-0.5 rounded-lg bg-rose-500/20 text-rose-300">F/S: ${g.noDisp}</span>` : ''}
             </div>
           </div>
           <div class="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">${cards}</div>
@@ -2423,6 +2540,72 @@
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(textoFinal)
           .then(() => showToast('Parte de totales copiado al portapapeles'))
+          .catch(() => fallbackCopyText(textoFinal));
+      } else {
+        fallbackCopyText(textoFinal);
+      }
+    }
+
+
+    function copyParteDiarioCompleto() {
+      const selectedDate = document.getElementById('tablero-date')?.value || document.getElementById('panel-date')?.value || getLocalDateString(new Date());
+      const evaluated = units.map(u => ({ unit: u, status: getUnitStatusForDate(u, selectedDate) }));
+      const totalFlota = evaluated.length;
+      const totalServicio = evaluated.filter(x => x.status.disponible).length;
+      const totalReserva = evaluated.filter(x => x.status.estado === 'Reserva').length;
+      const totalFS = totalFlota - totalServicio;
+
+      const secciones = [];
+      secciones.push(`*PARTE DIARIO OPERATIVO - ${formatDisplayDate(selectedDate)}*`);
+      secciones.push('========================================');
+      secciones.push(`*1. ESTADO DE FLOTA:* Total ${totalFlota} | Para Servicio: ${totalServicio} (Reserva: ${totalReserva}) | F/S: ${totalFS}`);
+
+      const fsItems = evaluated.filter(x => !x.status.disponible).sort((a, b) => compareBasesOperativo(a.unit.base, b.unit.base));
+      if (fsItems.length > 0) {
+        secciones.push('*Novedades de Flota (F/S):*');
+        fsItems.forEach(({ unit, status }) => {
+          secciones.push(`• ${normalizeBaseName(unit.base)} | ${unit.interno} (${unit.tipo}) — ${status.estado}: ${status.motivo}`);
+        });
+      } else {
+        secciones.push('• Sin unidades fuera de servicio.');
+      }
+
+      const internados = personalList.filter(p => p.categoria === 'Internado');
+      const otrasPers = personalList.filter(p => p.categoria === 'Novedad');
+      secciones.push('', `*2. PERSONAL INTERNADO (${internados.length}):*`);
+      if (internados.length > 0) {
+        internados.forEach(p => {
+          secciones.push(`• ${p.jerarquia} L.P. ${p.lp} ${p.nombre} (${p.destino}) — ${p.nosocomio || 'Internado'}${p.ubicacion ? ` (${p.ubicacion})` : ''}: ${p.diagnostico}`);
+        });
+      } else {
+        secciones.push('• Sin personal internado registrado.');
+      }
+      if (otrasPers.length > 0) {
+        secciones.push('*Otras Novedades de Personal:*');
+        otrasPers.forEach(p => {
+          secciones.push(`• ${p.jerarquia} L.P. ${p.lp} ${p.nombre} (${p.destino}): ${p.diagnostico}`);
+        });
+      }
+
+      const j = guardiaJefesByDate[selectedDate] || {};
+      const dayServices = serviciosList.filter(s => s.fecha === selectedDate);
+      secciones.push('', `*3. GUARDIA Y SERVICIOS DEL DÍA (${dayServices.length}):*`);
+      if (j.inspecciones || j.servicio || j.guardia || j.reserva) {
+        secciones.push(`J. Insp: ${j.inspecciones || '-'} | J. Serv: ${j.servicio || '-'} | J. Gdia: ${j.guardia || '-'} | J. Res: ${j.reserva || '-'}`);
+      }
+      if (dayServices.length > 0) {
+        dayServices.forEach(s => {
+          const meta = getServicioStatusMeta(s.estadoOp);
+          secciones.push(`• [${meta.label}] ${s.titulo} — QTH: ${s.qth} (${s.horario})${s.novedadTexto ? ` | NOV: ${s.novedadTexto}` : ''}`);
+        });
+      } else {
+        secciones.push('• Sin servicios cargados para esta fecha.');
+      }
+
+      const textoFinal = secciones.join(NL);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textoFinal)
+          .then(() => showToast('Parte Diario Completo copiado al portapapeles'))
           .catch(() => fallbackCopyText(textoFinal));
       } else {
         fallbackCopyText(textoFinal);
@@ -3688,6 +3871,8 @@
       const now = new Date();
       const el = document.getElementById('live-clock');
       if (el) el.textContent = `${formatDisplayDate(getLocalDateString(now))} ${now.toTimeString().slice(0, 8)}`;
+      const mEl = document.getElementById('mobile-clock');
+      if (mEl) mEl.textContent = now.toTimeString().slice(0, 5) + ' hs';
     }
 
     window.addEventListener('DOMContentLoaded', () => {
