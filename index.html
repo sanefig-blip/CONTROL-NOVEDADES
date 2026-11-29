@@ -7,41 +7,41 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    body { font-family: Arial, Helvetica, sans-serif; background-color: #f1f5f9; }
-    .zonal-header-i { background-color: #16a34a; color: #ffffff; }
-    .zonal-header-ii { background-color: #facc15; color: #111827; }
-    .zonal-header-iii { background-color: #2563eb; color: #ffffff; }
-    .zonal-header-esp { background-color: #0891b2; color: #ffffff; }
-    .sub-header-green { background-color: #4ade80; color: #052e16; }
-    .sub-header-yellow { background-color: #fde047; color: #1f2937; }
-    .sub-header-blue { background-color: #60a5fa; color: #0f172a; }
-    .sub-header-cyan { background-color: #22d3ee; color: #083344; }
-    .badge-fs { background-color: #ef4444; color: #ffffff; padding: 1px 4px; border-radius: 2px; font-weight: 700; display: inline-block; }
-    .badge-ok { background-color: #22c55e; color: #052e16; padding: 1px 4px; border-radius: 2px; font-weight: 700; display: inline-block; }
-    .badge-res { background-color: #86efac; color: #052e16; padding: 1px 4px; border-radius: 2px; font-weight: 700; display: inline-block; }
+    body { font-family: Arial, Helvetica, sans-serif; background-color: #eef2f6; }
+    .zonal-header-i { background-color: #15803d; color: #ffffff; }
+    .zonal-header-ii { background-color: #eab308; color: #0f172a; }
+    .zonal-header-iii { background-color: #1d4ed8; color: #ffffff; }
+    .zonal-header-esp { background-color: #0e7490; color: #ffffff; }
+    .sub-header-green { background-color: #22c55e; color: #052e16; }
+    .sub-header-yellow { background-color: #facc15; color: #1e293b; }
+    .sub-header-blue { background-color: #3b82f6; color: #ffffff; }
+    .sub-header-cyan { background-color: #06b6d4; color: #083344; }
+    .badge-fs { background-color: #dc2626; color: #ffffff; padding: 2px 6px; border-radius: 3px; font-weight: 700; display: inline-block; }
+    .badge-res { background-color: #16a34a; color: #ffffff; padding: 2px 6px; border-radius: 3px; font-weight: 700; display: inline-block; }
     .grid-board { border-collapse: collapse; width: 100%; table-layout: fixed; background: #ffffff; }
-    .grid-board th, .grid-board td { border: 1px solid #1e293b; vertical-align: top; padding: 6px; font-size: 12px; line-height: 1.35; }
+    .grid-board th, .grid-board td { border: 1px solid #cbd5e1; vertical-align: top; padding: 6px; font-size: 12px; line-height: 1.35; }
+    .grid-board tbody tr:hover td { background-color: #f8fafc; }
   </style>
 </head>
 <body class="text-slate-900">
   <div class="min-h-screen flex">
     <!-- Sidebar -->
-    <aside class="w-64 bg-slate-950 text-slate-200 flex flex-col justify-between shrink-0">
+    <aside class="w-64 bg-slate-900 text-slate-200 flex flex-col justify-between shrink-0">
       <div>
         <div class="p-4 border-b border-slate-800">
           <div class="text-xs uppercase tracking-wider text-amber-400 font-bold">Comando Operativo</div>
           <div class="text-base font-bold text-white mt-0.5">Control de Flota CABA</div>
         </div>
         <nav class="p-2 space-y-1 text-sm" id="sidebarNav">
-          <button data-view="rapido" class="nav-btn w-full text-left px-3 py-2 rounded bg-blue-600 text-white font-semibold">Tablero Rápido</button>
-          <button data-view="totales" class="nav-btn w-full text-left px-3 py-2 rounded hover:bg-slate-800">Tablero Visual (Totales)</button>
-          <button data-view="listado" class="nav-btn w-full text-left px-3 py-2 rounded hover:bg-slate-800">Listado del Día</button>
-          <button data-view="historial" class="nav-btn w-full text-left px-3 py-2 rounded hover:bg-slate-800">Historial de Novedades</button>
-          <button data-view="unidades" class="nav-btn w-full text-left px-3 py-2 rounded hover:bg-slate-800">Gestión de Unidades</button>
-          <button data-view="materiales" class="nav-btn w-full text-left px-3 py-2 rounded hover:bg-slate-800">Hoja de Materiales</button>
-          <button data-view="personal" class="nav-btn w-full text-left px-3 py-2 rounded hover:bg-slate-800">Personal e Internados</button>
-          <button data-view="servicios" class="nav-btn w-full text-left px-3 py-2 rounded hover:bg-slate-800">Servicios del Día</button>
-          <button data-view="importar" class="nav-btn w-full text-left px-3 py-2 rounded hover:bg-slate-800">Importar / Sincronizar</button>
+          <button data-view="rapido" class="nav-btn w-full text-left px-3 py-2 rounded-lg bg-blue-600 text-white font-semibold">Tablero Rápido</button>
+          <button data-view="totales" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Tablero Visual (Totales)</button>
+          <button data-view="listado" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Listado del Día</button>
+          <button data-view="historial" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Historial de Novedades</button>
+          <button data-view="unidades" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Gestión de Unidades</button>
+          <button data-view="materiales" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Hoja de Materiales</button>
+          <button data-view="personal" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Personal e Internados</button>
+          <button data-view="servicios" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Servicios del Día</button>
+          <button data-view="importar" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800">Importar / Sincronizar</button>
         </nav>
       </div>
       <div class="p-3 border-t border-slate-800 text-xs text-slate-400">
@@ -52,51 +52,55 @@
 
     <!-- Main Content -->
     <main class="flex-1 p-4 md:p-6 overflow-x-auto">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 id="pageTitle" class="text-2xl font-bold text-slate-900">Tablero Rápido Operativo</h1>
-          <p id="pageSubtitle" class="text-sm text-slate-600">Vista panorámica por zonas y operaciones especiales — estados en rojo (F/S) y verde (Disp./Esp.)</p>
+          <h1 id="pageTitle" class="text-xl font-bold text-slate-900">Tablero Rápido Operativo</h1>
+          <p id="pageSubtitle" class="text-xs text-slate-500">Vista rápida por zonas y operaciones especiales — sincronizable con Excel y Firebase</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <input id="searchInput" type="text" placeholder="Buscar móvil, estación o GER..." class="px-3 py-1.5 text-sm border border-slate-300 rounded bg-white" />
-          <button id="btnOnlyFS" class="px-3 py-1.5 text-sm rounded border border-red-600 text-red-700 bg-red-50 hover:bg-red-100 font-semibold">Solo F/S</button>
-          <button id="btnResetFilter" class="px-3 py-1.5 text-sm rounded border border-slate-300 bg-white hover:bg-slate-100 font-semibold">Todos</button>
-          <button id="btnCopyBoard" class="px-3 py-1.5 text-sm rounded bg-slate-900 text-white hover:bg-slate-800 font-semibold">Copiar Parte</button>
+          <input id="searchInput" type="text" placeholder="Buscar móvil, estación o GER..." class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button id="btnOnlyFS" class="px-3 py-1.5 text-sm rounded-lg border border-red-600 text-red-700 bg-red-50 hover:bg-red-100 font-semibold">Solo F/S</button>
+          <button id="btnResetFilter" class="px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-semibold">Todos</button>
+          <label class="px-3 py-1.5 text-sm rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 font-semibold cursor-pointer">
+            Cargar Excel
+            <input type="file" id="quickExcelInput" accept=".xlsx,.xls,.csv" class="hidden" />
+          </label>
+          <button id="btnCopyBoard" class="px-3 py-1.5 text-sm rounded-lg bg-slate-900 text-white hover:bg-slate-800 font-semibold">Copiar Parte</button>
         </div>
       </div>
 
       <!-- Summary Strip -->
       <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
-        <div class="bg-slate-900 text-white rounded-lg p-3">
-          <div class="text-xs uppercase text-slate-300">Flota Total</div>
+        <div class="bg-slate-900 text-white rounded-xl p-3.5 shadow-sm">
+          <div class="text-[11px] uppercase tracking-wide text-slate-300">Flota Total</div>
           <div id="kpiTotal" class="text-2xl font-bold mt-1">0</div>
         </div>
-        <div class="bg-emerald-600 text-white rounded-lg p-3">
-          <div class="text-xs uppercase text-emerald-100">Para Servicio</div>
+        <div class="bg-emerald-600 text-white rounded-xl p-3.5 shadow-sm">
+          <div class="text-[11px] uppercase tracking-wide text-emerald-100">Para Servicio</div>
           <div id="kpiServicio" class="text-2xl font-bold mt-1">0</div>
         </div>
-        <div class="bg-teal-600 text-white rounded-lg p-3">
-          <div class="text-xs uppercase text-teal-100">En Reserva / Esp.</div>
+        <div class="bg-teal-600 text-white rounded-xl p-3.5 shadow-sm">
+          <div class="text-[11px] uppercase tracking-wide text-teal-100">En Reserva / Esp.</div>
           <div id="kpiReserva" class="text-2xl font-bold mt-1">0</div>
         </div>
-        <div class="bg-amber-500 text-slate-950 rounded-lg p-3">
-          <div class="text-xs uppercase font-bold">Taller / Mant.</div>
+        <div class="bg-amber-500 text-slate-950 rounded-xl p-3.5 shadow-sm">
+          <div class="text-[11px] uppercase tracking-wide font-bold">Taller / Mant.</div>
           <div id="kpiTaller" class="text-2xl font-bold mt-1">0</div>
         </div>
-        <div class="bg-rose-600 text-white rounded-lg p-3">
-          <div class="text-xs uppercase text-rose-100">Fuera Servicio</div>
+        <div class="bg-rose-600 text-white rounded-xl p-3.5 shadow-sm">
+          <div class="text-[11px] uppercase tracking-wide text-rose-100">Fuera Servicio</div>
           <div id="kpiFS" class="text-2xl font-bold mt-1">0</div>
         </div>
       </div>
 
       <!-- VIEW 1: TABLERO RAPIDO (PRINCIPAL) -->
       <section id="view-rapido" class="app-view space-y-4">
-        <div class="bg-white rounded-lg shadow border border-slate-300 overflow-x-auto">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto p-2">
           <table class="grid-board text-center">
             <thead>
               <tr>
-                <th colspan="4" class="zonal-header-i text-sm font-bold tracking-wide py-1.5">ESTACIONES ZONA I</th>
-                <th colspan="3" class="zonal-header-ii text-sm font-bold tracking-wide py-1.5">ESTACIONES ZONA II</th>
+                <th colspan="4" class="zonal-header-i text-xs font-bold tracking-wide py-1.5">ESTACIONES ZONA I</th>
+                <th colspan="3" class="zonal-header-ii text-xs font-bold tracking-wide py-1.5">ESTACIONES ZONA II</th>
               </tr>
               <tr>
                 <th class="sub-header-green font-bold">E-1</th>
@@ -112,12 +116,12 @@
           </table>
         </div>
 
-        <div class="bg-white rounded-lg shadow border border-slate-300 overflow-x-auto">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto p-2">
           <table class="grid-board text-center">
             <thead>
               <tr>
-                <th colspan="4" class="zonal-header-iii text-sm font-bold tracking-wide py-1.5">ESTACIONES ZONA III</th>
-                <th colspan="3" class="zonal-header-esp text-sm font-bold tracking-wide py-1.5">OPERACIONES ESPECIALES</th>
+                <th colspan="4" class="zonal-header-iii text-xs font-bold tracking-wide py-1.5">ESTACIONES ZONA III</th>
+                <th colspan="3" class="zonal-header-esp text-xs font-bold tracking-wide py-1.5">OPERACIONES ESPECIALES</th>
               </tr>
               <tr>
                 <th class="sub-header-blue font-bold">E-7</th>
@@ -140,22 +144,22 @@
       </section>
 
       <!-- VIEW 3: LISTADO DEL DIA -->
-      <section id="view-listado" class="app-view hidden bg-white rounded-lg shadow p-4">
+      <section id="view-listado" class="app-view hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4">
         <h2 class="text-lg font-bold mb-3">Listado del Día por Dependencia</h2>
         <div id="listadoContainer" class="space-y-2 text-sm"></div>
       </section>
 
       <!-- VIEW 4: HISTORIAL DE NOVEDADES -->
-      <section id="view-historial" class="app-view hidden bg-white rounded-lg shadow p-4">
+      <section id="view-historial" class="app-view hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-lg font-bold">Historial de Novedades</h2>
-          <button id="btnAddNovedad" class="px-3 py-1.5 text-xs rounded bg-blue-600 text-white font-semibold">+ Cargar Novedad Rápida</button>
+          <button id="btnAddNovedad" class="px-3 py-1.5 text-xs rounded-lg bg-blue-600 text-white font-semibold">+ Cargar Novedad Rápida</button>
         </div>
         <div id="historialContainer" class="space-y-2 text-sm"></div>
       </section>
 
       <!-- VIEW 5: GESTION DE UNIDADES -->
-      <section id="view-unidades" class="app-view hidden bg-white rounded-lg shadow p-4">
+      <section id="view-unidades" class="app-view hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4">
         <h2 class="text-lg font-bold mb-3">Gestión de Unidades</h2>
         <div class="overflow-x-auto">
           <table class="w-full text-sm border-collapse">
@@ -173,34 +177,32 @@
       </section>
 
       <!-- VIEW 6: HOJA DE MATERIALES -->
-      <section id="view-materiales" class="app-view hidden bg-white rounded-lg shadow p-4">
+      <section id="view-materiales" class="app-view hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4">
         <h2 class="text-lg font-bold mb-2">Hoja de Materiales</h2>
-        <p class="text-sm text-slate-600">Control de equipamiento, materiales especiales y recursos asignados a unidades.</p>
-        <div id="materialesContainer" class="mt-3 text-sm space-y-2"></div>
+        <div id="materialesContainer" class="mt-3 text-sm space-y-2 text-slate-600">Sin materiales cargados en el archivo actual.</div>
       </section>
 
       <!-- VIEW 7: PERSONAL E INTERNADOS -->
-      <section id="view-personal" class="app-view hidden bg-white rounded-lg shadow p-4">
+      <section id="view-personal" class="app-view hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4">
         <h2 class="text-lg font-bold mb-2">Personal e Internados</h2>
-        <p class="text-sm text-slate-600">Registro operativo de dotaciones, licencias e internados.</p>
-        <div id="personalContainer" class="mt-3 text-sm space-y-2"></div>
+        <div id="personalContainer" class="mt-3 text-sm space-y-2 text-slate-600">Sin registros de personal o internados en el archivo actual.</div>
       </section>
 
       <!-- VIEW 8: SERVICIOS DEL DIA -->
-      <section id="view-servicios" class="app-view hidden bg-white rounded-lg shadow p-4">
+      <section id="view-servicios" class="app-view hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4">
         <h2 class="text-lg font-bold mb-2">Servicios del Día</h2>
-        <p class="text-sm text-slate-600">Coberturas preventivas, guardias y servicios especiales programados.</p>
-        <div id="serviciosContainer" class="mt-3 text-sm space-y-2"></div>
+        <div id="serviciosContainer" class="mt-3 text-sm space-y-2 text-slate-600">Sin servicios cargados en el archivo actual.</div>
       </section>
 
       <!-- VIEW 9: IMPORTAR / SINCRONIZAR -->
-      <section id="view-importar" class="app-view hidden bg-white rounded-lg shadow p-4 space-y-4">
+      <section id="view-importar" class="app-view hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-4">
         <h2 class="text-lg font-bold">Importar / Sincronizar</h2>
         <div class="flex flex-wrap items-center gap-3">
-          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="text-sm" />
-          <button id="btnSyncFirebase" class="px-3 py-1.5 text-sm rounded bg-emerald-600 text-white font-semibold">Sincronizar con Firebase (control-1ac56)</button>
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="text-sm border rounded-lg p-1.5" />
+          <button id="btnSyncFirebase" class="px-3 py-1.5 text-sm rounded-lg bg-emerald-600 text-white font-semibold">Guardar en Firebase (control-1ac56)</button>
+          <button id="btnResetDefault" class="px-3 py-1.5 text-sm rounded-lg border border-amber-500 text-amber-800 bg-amber-50 font-semibold">Restaurar Grilla Base</button>
         </div>
-        <div id="importLog" class="text-xs text-slate-600"></div>
+        <div id="importLog" class="text-xs font-medium text-slate-700 bg-slate-50 border rounded-lg p-3">Seleccioná un archivo Excel (.xlsx, .xls o .csv) para poblar el tablero.</div>
       </section>
     </main>
   </div>
@@ -215,75 +217,18 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
-    const dbRef = ref(db, "flota_tablero_rapido");
-
-    const STORAGE_KEY = "control_flota_caba_tablero_rapido_v1";
+    const dbRef = ref(db, "flota_tablero_rapido_v3");
+    const STORAGE_KEY = "control_flota_caba_tablero_rapido_v3";
 
     const DEFAULT_DATA = {
       topRow1: [
-        {
-          code: "E-1",
-          units: [
-            { label: "IV-2638 (101)", status: "ok" },
-            { label: "FZ-2665", status: "fs" }
-          ]
-        },
-        {
-          code: "E-2",
-          units: [
-            { label: "MB-2672 (201)", status: "res" },
-            { label: "IV-9005 (C2)", status: "ok" },
-            { label: "F-9052 (H2)", status: "ok" },
-            { label: "FZD-2656 (FUERZA 2)", status: "fs" },
-            { label: "FZ-2666", status: "fs" },
-            { label: "MB-2640", status: "fs" },
-            { label: "MB-2651", status: "fs" }
-          ]
-        },
-        {
-          code: "E-3",
-          units: [
-            { label: "IV-2641 (301)", status: "ok" },
-            { label: "IV-9000 (C3)", status: "ok" }
-          ]
-        },
-        {
-          code: "E-10",
-          units: [
-            { label: "MB-2675 (1001)", status: "ok" },
-            { label: "FC-2659", status: "ok" },
-            { label: "PMA IV-170 (issp)", status: "ok" },
-            { label: "MB-9174 (H10)", status: "fs" },
-            { label: "FZ-2668", status: "fs" }
-          ]
-        },
-        {
-          code: "E-4",
-          units: [
-            { label: "IV-2642 (401)", status: "ok" },
-            { label: "FC-2669 (C4)", status: "ok" },
-            { label: "AG-8371(402)", status: "ok" }
-          ]
-        },
-        {
-          code: "E-5",
-          units: [
-            { label: "MB-2673 (501)", status: "res" },
-            { label: "IV-2636 (501)", status: "fs" },
-            { label: "FC-2667(C5)", status: "ok" }
-          ]
-        },
-        {
-          code: "E-6",
-          units: [
-            { label: "IV-2643", status: "ok" },
-            { label: "IV-9004 (C-6)", status: "ok" },
-            { label: "IV-9051 (H6)", status: "ok" },
-            { label: "F-2681 (USINA)", status: "ok" },
-            { label: "CJ-2138 (UAR)", status: "ok" },
-            { label: "MB-2677", status: "fs" }
-          ]
-        }
+        { code: "E-1", units: [{ label: "IV-2638 (101)", status: "ok" }, { label: "FZ-2665", status: "fs" }] },
+        { code: "E-2", units: [{ label: "MB-2672 (201)", status: "res" }, { label: "IV-9005 (C2)", status: "ok" }, { label: "F-9052 (H2)", status: "ok" }, { label: "FZD-2656 (FUERZA 2)", status: "fs" }, { label: "FZ-2666", status: "fs" }, { label: "MB-2640", status: "fs" }, { label: "MB-2651", status: "fs" }] },
+        { code: "E-3", units: [{ label: "IV-2641 (301)", status: "ok" }, { label: "IV-9000 (C3)", status: "ok" }] },
+        { code: "E-10", units: [{ label: "MB-2675 (1001)", status: "ok" }, { label: "FC-2659", status: "ok" }, { label: "PMA IV-170 (issp)", status: "ok" }, { label: "MB-9174 (H10)", status: "fs" }, { label: "FZ-2668", status: "fs" }] },
+        { code: "E-4", units: [{ label: "IV-2642 (401)", status: "ok" }, { label: "FC-2669 (C4)", status: "ok" }, { label: "AG-8371(402)", status: "ok" }] },
+        { code: "E-5", units: [{ label: "MB-2673 (501)", status: "res" }, { label: "IV-2636 (501)", status: "fs" }, { label: "FC-2667(C5)", status: "ok" }] },
+        { code: "E-6", units: [{ label: "IV-2643", status: "ok" }, { label: "IV-9004 (C-6)", status: "ok" }, { label: "IV-9051 (H6)", status: "ok" }, { label: "F-2681 (USINA)", status: "ok" }, { label: "CJ-2138 (UAR)", status: "ok" }, { label: "MB-2677", status: "fs" }] }
       ],
       topRow2: [
         { code: "POMPEYA (232)", headerClass: "sub-header-green", units: [{ label: "-///-", status: "ok" }, { label: "FZ-2680", status: "ok" }] },
@@ -292,7 +237,7 @@
         { code: "", headerClass: "sub-header-green", units: [] },
         { code: "MISERERE (407)", headerClass: "sub-header-yellow", units: [{ label: "IV-2635", status: "ok" }] },
         { code: "URQUIZA (539)", headerClass: "sub-header-yellow", units: [{ label: "MB-2662", status: "ok" }, { label: "Emer-2 (Jump-1170)", status: "ok" }] },
-        { code: "PALERMO (631)", headerClass: "sub-header-yellow", units: [{ label: "IV-2637", status: "fs" }, { label: "MB-2673", status: "ok" }] }
+        { code: "PALERMO (631)", headerClass: "sub-header-yellow", units: [{ label: "IV-2637", status: "fs" }, { label: "MB-2673", status: "res" }] }
       ],
       topRow3: [
         { code: "", headerClass: "", units: [] },
@@ -304,55 +249,13 @@
         { code: "CHACARITA (629)", headerClass: "sub-header-yellow", units: [{ label: "FZD-2657", status: "ok" }] }
       ],
       bottomRow1: [
-        {
-          code: "E-7",
-          units: [
-            { label: "IV-2639 (701)", status: "ok" },
-            { label: "VW-9319 (C7)", status: "ok" },
-            { label: "MAN-2019 (H7)", status: "ok" }
-          ]
-        },
-        {
-          code: "E-8",
-          units: [
-            { label: "IV-2645 (801)", status: "ok" }
-          ]
-        },
-        {
-          code: "E-9",
-          units: [
-            { label: "MB-2676 (901)", status: "ok" },
-            { label: "FC-2671 (C9)", status: "ok" },
-            { label: "PIERCE-9204 (902)", status: "ok" }
-          ]
-        },
-        {
-          code: "E-11",
-          units: [
-            { label: "FC-2670(C8)", status: "res" },
-            { label: "MB-9173", status: "fs" }
-          ]
-        },
-        {
-          code: "GER 1 CABALLITO",
-          units: [
-            { label: "IV-2644 (GER 1)", status: "ok" }
-          ]
-        },
-        {
-          code: "GER 2 SAAVEDRA",
-          units: [
-            { label: "IV-9351 (GER 2)", status: "ok" }
-          ]
-        },
-        {
-          code: "E-BEE",
-          units: [
-            { label: "Emer-1 (IV-2747)", status: "ok" },
-            { label: "Emer-3 (CJ-2152)", status: "ok" },
-            { label: "Emer-4 (R-2129)", status: "ok" }
-          ]
-        }
+        { code: "E-7", units: [{ label: "IV-2639 (701)", status: "ok" }, { label: "VW-9319 (C7)", status: "ok" }, { label: "MAN-2019 (H7)", status: "ok" }] },
+        { code: "E-8", units: [{ label: "IV-2645 (801)", status: "ok" }] },
+        { code: "E-9", units: [{ label: "MB-2676 (901)", status: "ok" }, { label: "FC-2671 (C9)", status: "ok" }, { label: "PIERCE-9204 (902)", status: "res" }] },
+        { code: "E-11", units: [{ label: "FC-2670(C8)", status: "res" }, { label: "MB-9173", status: "fs" }] },
+        { code: "GER 1 CABALLITO", units: [{ label: "IV-2644 (GER 1)", status: "ok" }] },
+        { code: "GER 2 SAAVEDRA", units: [{ label: "IV-9351 (GER 2)", status: "ok" }] },
+        { code: "E-BEE", units: [{ label: "Emer-1 (IV-2747)", status: "ok" }, { label: "Emer-3 (CJ-2152)", status: "ok" }, { label: "Emer-4 (R-2129)", status: "ok" }] }
       ],
       bottomRow2: [
         { code: "", headerClass: "sub-header-blue", units: [{ label: "-///-", status: "ok" }] },
@@ -363,16 +266,13 @@
         { code: "GER 4 - PUERTO MADERO", headerClass: "sub-header-cyan", units: [{ label: "IVD-2750 (UNIDAD RESCATE)", status: "ok" }] },
         { code: "BEFER", headerClass: "sub-header-cyan", units: [{ label: "BEFER-3", status: "ok" }, { label: "BEFER-4", status: "ok" }, { label: "BEFER-6", status: "ok" }] }
       ],
-      novedades: [
-        { id: 1, texto: "E-2: FZD-2656, FZ-2666, MB-2640, MB-2651 en F/S." },
-        { id: 2, texto: "E-10: MB-9174 (H10) y FZ-2668 en F/S." },
-        { id: 3, texto: "E-11: MB-9173 en F/S; FC-2670(C8) disponible/asignado." }
-      ]
+      novedades: []
     };
 
     let state = loadLocal();
-    let filterMode = "all"; // 'all' | 'fs'
+    let filterMode = "all";
     let searchTerm = "";
+    let ignoreRemoteOnce = false;
 
     function loadLocal() {
       try {
@@ -414,8 +314,7 @@
       return `<div class="my-0.5 font-medium text-slate-900">${unit.label}</div>`;
     }
 
-    function renderGridRows(tbodyId, blocks) {
-      const tbody = document.getElementById(tbodyId);
+    function buildUnitsRowHtml(blocks) {
       const rowHtml = blocks.map(block => {
         const visibleUnits = (block.units || []).filter(u => unitMatches(u, block.code));
         const unitsHtml = visibleUnits.length
@@ -423,22 +322,17 @@
           : `<span class="text-slate-400 text-[11px]">—</span>`;
         return `<td>${unitsHtml}</td>`;
       }).join("");
-      tbody.innerHTML = `<tr>${rowHtml}</tr>`;
+      return `<tr>${rowHtml}</tr>`;
     }
 
-    function renderSubRow(tbodyId, blocks) {
-      const tbody = document.getElementById(tbodyId);
+    function buildSubSectionHtml(blocks) {
+      const hasAnyHeader = blocks.some(b => b.code);
+      const hasAnyUnit = blocks.some(b => (b.units || []).length > 0);
+      if (!hasAnyHeader && !hasAnyUnit) return "";
       const headers = blocks.map(b =>
         b.code ? `<th class="${b.headerClass || 'bg-slate-200'} font-bold">${b.code}</th>` : `<th class="bg-slate-100"></th>`
       ).join("");
-      const cells = blocks.map(b => {
-        const visibleUnits = (b.units || []).filter(u => unitMatches(u, b.code));
-        const unitsHtml = visibleUnits.length
-          ? visibleUnits.map(renderUnitBadge).join("")
-          : `<span class="text-slate-400 text-[11px]">—</span>`;
-        return `<td>${unitsHtml}</td>`;
-      }).join("");
-      tbody.innerHTML = `<tr>${headers}</tr><tr>${cells}</tr>`;
+      return `<tr>${headers}</tr>` + buildUnitsRowHtml(blocks);
     }
 
     function updateKPIs() {
@@ -462,7 +356,7 @@
         const count = (b.units || []).filter(u => u.label && u.label !== "-///-").length;
         const fs = (b.units || []).filter(u => u.status === "fs").length;
         return `
-          <div class="bg-white border rounded-lg p-3 shadow-sm">
+          <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
             <div class="flex items-center justify-between font-bold text-sm">
               <span>${b.code}</span>
               <span class="px-2 py-0.5 rounded bg-slate-100 text-xs">${count}</span>
@@ -477,7 +371,7 @@
 
       document.getElementById("listadoContainer").innerHTML = blocks.map(b => {
         const list = (b.units || []).map(u => `${u.label}${u.status === "fs" ? " [F/S]" : ""}`).join(", ");
-        return `<div class="p-2 border rounded"><strong>${b.code}:</strong> ${list || "Sin unidades"}</div>`;
+        return `<div class="p-2 border rounded-lg"><strong>${b.code}:</strong> ${list || "Sin unidades"}</div>`;
       }).join("");
 
       document.getElementById("unidadesTableBody").innerHTML = blocks.flatMap(b =>
@@ -491,24 +385,148 @@
         `)
       ).join("");
 
-      document.getElementById("historialContainer").innerHTML = (state.novedades || [])
-        .map(n => `<div class="p-2 border rounded bg-slate-50">${n.texto}</div>`).join("");
+      document.getElementById("historialContainer").innerHTML = (state.novedades || []).length
+        ? state.novedades.map(n => `<div class="p-2 border rounded-lg bg-slate-50">${n.texto}</div>`).join("")
+        : `<div class="text-slate-500">Sin novedades cargadas.</div>`;
     }
 
     function renderAll() {
-      renderGridRows("boardZonasTop", state.topRow1);
-      renderSubRow("boardZonasTop", state.topRow2);
-      renderSubRow("boardZonasTop", state.topRow3);
+      document.getElementById("boardZonasTop").innerHTML =
+        buildUnitsRowHtml(state.topRow1) +
+        buildSubSectionHtml(state.topRow2) +
+        buildSubSectionHtml(state.topRow3);
 
-      renderGridRows("boardZonasBottom", state.bottomRow1);
-      renderSubRow("boardZonasBottom", state.bottomRow2);
+      document.getElementById("boardZonasBottom").innerHTML =
+        buildUnitsRowHtml(state.bottomRow1) +
+        buildSubSectionHtml(state.bottomRow2);
 
       updateKPIs();
       renderSecondaryViews();
       saveLocal();
     }
 
-    // Navigation
+    function normalizeCode(rawCode) {
+      const s = String(rawCode || "").trim().toUpperCase();
+      if (!s) return "";
+      if (/^E[-\s]?0?1\b/.test(s) || s.includes("ESTACION I") || s.includes("ESTACIÓN I") || s.includes("PUERTO MADERO")) return "E-1";
+      if (/^E[-\s]?0?2\b/.test(s) || s.includes("ESTACION II") || s.includes("ESTACIÓN II") || s.includes("PATRICIOS")) return "E-2";
+      if (/^E[-\s]?0?3\b/.test(s) || s.includes("ESTACION III") || s.includes("ESTACIÓN III") || s.includes("BARRACAS")) return "E-3";
+      if (/^E[-\s]?0?4\b/.test(s) || s.includes("ESTACION IV") || s.includes("ESTACIÓN IV") || s.includes("RECOLETA")) return "E-4";
+      if (/^E[-\s]?0?5\b/.test(s) || s.includes("ESTACION V") || s.includes("ESTACIÓN V")) return "E-5";
+      if (/^E[-\s]?0?6\b/.test(s) || s.includes("ESTACION VI") || s.includes("ESTACIÓN VI")) return "E-6";
+      if (/^E[-\s]?0?7\b/.test(s) || s.includes("ESTACION VII") || s.includes("ESTACIÓN VII") || s.includes("FLORES")) return "E-7";
+      if (/^E[-\s]?0?8\b/.test(s) || s.includes("ESTACION VIII") || s.includes("ESTACIÓN VIII") || s.includes("NUEVA CHICAGO")) return "E-8";
+      if (/^E[-\s]?0?9\b/.test(s) || s.includes("ESTACION IX") || s.includes("ESTACIÓN IX") || s.includes("VERSAILLES")) return "E-9";
+      if (/^E[-\s]?10\b/.test(s) || s.includes("ESTACION X") || s.includes("ESTACIÓN X") || s.includes("LUGANO")) return "E-10";
+      if (/^E[-\s]?11\b/.test(s) || s.includes("ESTACION XI") || s.includes("ESTACIÓN XI") || s.includes("ALBARIÑO")) return "E-11";
+      if (s.includes("POMPEYA")) return "POMPEYA (232)";
+      if (s.includes("BOCA")) return "BOCA (324)";
+      if (s.includes("RETIRO")) return "RETIRO (446)";
+      if (s.includes("MISERERE")) return "MISERERE (407)";
+      if (s.includes("URQUIZA")) return "URQUIZA (539)";
+      if (s.includes("PALERMO")) return "PALERMO (631)";
+      if (s.includes("SAAVEDRA") && !s.includes("GER")) return "SAAVEDRA (512)";
+      if (s.includes("CHACARITA")) return "CHACARITA (629)";
+      if (s.includes("VELEZ") || s.includes("VÉLEZ")) return "VÉLEZ (840)";
+      if (s.includes("DEVOTO")) return "DEVOTO (945)";
+      if (s.includes("FLOTA")) return "FLOTA";
+      if (s.includes("GER 1") || s.includes("CABALLITO")) return "GER 1 CABALLITO";
+      if (s.includes("GER 2")) return "GER 2 SAAVEDRA";
+      if (s.includes("GER 3")) return "GER 3 RIT - ALBARIÑO";
+      if (s.includes("GER 4")) return "GER 4 - PUERTO MADERO";
+      if (s.includes("E-BEE") || s.includes("EBEE")) return "E-BEE";
+      if (s.includes("BEFER")) return "BEFER";
+      return String(rawCode || "").trim();
+    }
+
+    function detectStatus(rowText) {
+      const t = rowText.toLowerCase();
+      if (t.includes("f/s") || t.includes("fuera de servicio") || t.includes("fuera servicio") || t.includes("taller")) {
+        return "fs";
+      }
+      if (t.includes("reserva") || t.includes("disp") || t.includes("acuático") || t.includes("especial")) {
+        return "res";
+      }
+      return "ok";
+    }
+
+    function importExcelFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+
+          const nextState = structuredClone(DEFAULT_DATA);
+          const mapByCode = new Map();
+          [...nextState.topRow1, ...nextState.topRow2, ...nextState.topRow3, ...nextState.bottomRow1, ...nextState.bottomRow2].forEach(b => {
+            if (b.code) {
+              b.units = [];
+              mapByCode.set(b.code, b);
+            }
+          });
+
+          let totalImported = 0;
+
+          workbook.SheetNames.forEach(sheetName => {
+            const sheet = workbook.Sheets[sheetName];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+            if (!rows.length) return;
+
+            const headers = rows[0].map(h => String(h || "").toLowerCase().trim());
+            const depIdx = headers.findIndex(h => h.includes("depend") || h.includes("estac") || h.includes("base") || h.includes("destac") || h.includes("zona") || h.includes("ger"));
+            const movIdx = headers.findIndex(h => h.includes("movil") || h.includes("móvil") || h.includes("unidad") || h.includes("interno") || h.includes("patente") || h.includes("codigo") || h.includes("código"));
+            const estIdx = headers.findIndex(h => h.includes("estado") || h.includes("situac") || h.includes("noved") || h.includes("condic") || h.includes("obs"));
+
+            for (let i = 1; i < rows.length; i++) {
+              const r = rows[i];
+              if (!r || r.every(cell => String(cell || "").trim() === "")) continue;
+
+              const rawDep = depIdx >= 0 ? r[depIdx] : r[0];
+              const rawMov = movIdx >= 0 ? r[movIdx] : r[1];
+              const rawEst = estIdx >= 0 ? r[estIdx] : r.slice(2).join(" ");
+
+              const normDep = normalizeCode(rawDep);
+              const label = String(rawMov || "").trim();
+              if (!label) continue;
+
+              const status = detectStatus(`${rawEst || ""} ${label}`);
+              const targetBlock = mapByCode.get(normDep) || mapByCode.get("FLOTA");
+              if (targetBlock) {
+                targetBlock.units.push({ label, status });
+                totalImported++;
+              }
+            }
+          });
+
+          if (totalImported > 0) {
+            state = nextState;
+            ignoreRemoteOnce = true;
+            renderAll();
+            const msg = `Excel "${file.name}" cargado: ${totalImported} unidades importadas en ${workbook.SheetNames.length} hoja(s).`;
+            document.getElementById("importLog").textContent = msg;
+            document.getElementById("pageSubtitle").textContent = msg;
+          } else {
+            document.getElementById("importLog").textContent = `Se leyó "${file.name}", pero no se encontraron filas con móvil/unidad reconocible. Revisá que haya columnas de dependencia y móvil/unidad.`;
+          }
+        } catch (err) {
+          document.getElementById("importLog").textContent = "Error al leer el archivo Excel: " + err.message;
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    document.getElementById("quickExcelInput").addEventListener("change", e => {
+      importExcelFile(e.target.files?.[0]);
+      e.target.value = "";
+    });
+
+    document.getElementById("excelFileInput").addEventListener("change", e => {
+      importExcelFile(e.target.files?.[0]);
+      e.target.value = "";
+    });
+
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         const view = btn.dataset.view;
@@ -520,7 +538,6 @@
       });
     });
 
-    // Filters & Copy
     document.getElementById("searchInput").addEventListener("input", e => {
       searchTerm = e.target.value;
       renderAll();
@@ -536,6 +553,13 @@
       searchTerm = "";
       document.getElementById("searchInput").value = "";
       renderAll();
+    });
+
+    document.getElementById("btnResetDefault").addEventListener("click", () => {
+      state = structuredClone(DEFAULT_DATA);
+      ignoreRemoteOnce = true;
+      renderAll();
+      document.getElementById("importLog").textContent = "Grilla base restaurada.";
     });
 
     document.getElementById("btnCopyBoard").addEventListener("click", async () => {
@@ -560,15 +584,28 @@
       try {
         await set(dbRef, state);
         document.getElementById("syncStatus").textContent = "Sincronizado";
-        document.getElementById("importLog").textContent = "Datos guardados en Firebase (flota_tablero_rapido).";
+        document.getElementById("importLog").textContent = "Datos guardados en Firebase (flota_tablero_rapido_v3).";
       } catch (err) {
         document.getElementById("importLog").textContent = "Error al sincronizar: " + err.message;
       }
     });
 
     onValue(dbRef, snapshot => {
+      if (ignoreRemoteOnce) {
+        ignoreRemoteOnce = false;
+        return;
+      }
       if (snapshot.exists()) {
-        state = { ...DEFAULT_DATA, ...snapshot.val() };
+        const remote = snapshot.val();
+        state = {
+          ...structuredClone(DEFAULT_DATA),
+          ...remote,
+          topRow1: remote.topRow1 || structuredClone(DEFAULT_DATA.topRow1),
+          topRow2: remote.topRow2 || structuredClone(DEFAULT_DATA.topRow2),
+          topRow3: remote.topRow3 || structuredClone(DEFAULT_DATA.topRow3),
+          bottomRow1: remote.bottomRow1 || structuredClone(DEFAULT_DATA.bottomRow1),
+          bottomRow2: remote.bottomRow2 || structuredClone(DEFAULT_DATA.bottomRow2)
+        };
         document.getElementById("syncStatus").textContent = "En vivo";
         renderAll();
       }
