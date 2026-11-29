@@ -1713,7 +1713,6 @@
         'ESTACION V CTE GRAL. A. VAZQUEZ': 'ESTACION V "CMTE. GRAL. VAZQUEZ"',
         'ESTACION V CMTE. GRAL. VAZQUEZ': 'ESTACION V "CMTE. GRAL. VAZQUEZ"',
         'ESTACION VI CRIO. MAYOR M. FIRMA PAZ': 'ESTACION VI "CRIO. MAYOR FIRMA PAZ"',
-        'ESTACION VI CRIO. MAYOR FIRMA PAZ': 'ESTACION VI "CRIO. MAYOR FIRMA PAZ"',
         'ESTACION VII FLORES': 'ESTACION VII "FLORES"',
         'ESTACION VIII NUEVA CHICAGO': 'ESTACION VIII "NUEVA CHICAGO"',
         'ESTACION IX VERSAILLES': 'ESTACION IX "VERSAILLES"',
@@ -2545,7 +2544,6 @@
         fallbackCopyText(textoFinal);
       }
     }
-
 
     function copyParteDiarioCompleto() {
       const selectedDate = document.getElementById('tablero-date')?.value || document.getElementById('panel-date')?.value || getLocalDateString(new Date());
@@ -3383,7 +3381,7 @@
               <button type="button" onclick="changeServicioEstadoQuick('${s.id}', 'novedad')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-400 text-slate-950 hover:bg-amber-500">Novedad</button>
               <button type="button" onclick="changeServicioEstadoQuick('${s.id}', 'finalizado')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 text-white hover:bg-rose-700">Finalizó</button>
               <button type="button" onclick="openServicioModal('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300">Editar</button>
-              <button type="button" onclick="confirmDeleteServicio('${s.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50">Eliminar</button>
+              <button type="button" onclick="confirmDeleteServicio('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50">Eliminar</button>
             </div>
           </div>
           ${s.novedadTexto ? `<div class="px-5 py-2 bg-amber-100/90 border-b border-amber-300 text-xs font-bold text-amber-950">Novedad: ${escapeHTML(s.novedadTexto)}</div>` : ''}
@@ -3460,7 +3458,7 @@
       } else {
         serviciosList.push({ id: 'SERV-' + Date.now(), ...payload });
       }
-      if (document.getElementById('servicios-date')) document.getElementById('servicios-date').value = payload.fecha;
+      document.getElementById('servicios-date').value = payload.fecha;
       saveData();
       closeServicioModal();
       renderServicios();
@@ -3468,7 +3466,7 @@
     }
 
     function confirmDeleteServicio(id) {
-      openConfirmModal('Eliminar servicio', '¿Eliminar este servicio del día?', () => {
+      openConfirmModal('Eliminar servicio', '¿Quitar este servicio del listado?', () => {
         serviciosList = serviciosList.filter(s => s.id !== id);
         saveData();
         renderServicios();
@@ -3504,7 +3502,7 @@
       saveData();
       closeJefesGuardiaModal();
       renderServicios();
-      showToast('Jefes de guardia actualizados');
+      showToast('Jefes de guardia guardados');
     }
 
     function openImportServiciosModal() {
@@ -3518,209 +3516,165 @@
       m.classList.add('hidden'); m.classList.remove('flex');
     }
 
+    function parseAndImportServiciosRawText(rawText) {
+      const lines = rawText.split(/\r?\u000A/).map(l => l.trim()).filter(Boolean);
+      const selDate = getActiveServiciosDate();
+      const jefes = { ...(guardiaJefesByDate[selDate] || {}) };
+      let addedCount = 0;
+
+      lines.forEach(l => {
+        if (/Jefe de Inspecciones:/i.test(l)) jefes.inspecciones = l.split(':').slice(1).join(':').trim();
+        else if (/Jefe de Servicio:/i.test(l)) jefes.servicio = l.split(':').slice(1).join(':').trim();
+        else if (/Jefe de Guardia:/i.test(l)) jefes.guardia = l.split(':').slice(1).join(':').trim();
+        else if (/Jefe de Reserva:/i.test(l)) jefes.reserva = l.split(':').slice(1).join(':').trim();
+      });
+      guardiaJefesByDate[selDate] = jefes;
+
+      let currentCat = 'Servicio Prevencional';
+      let currentBlockLines = [];
+
+      const flushBlock = () => {
+        if (currentBlockLines.length === 0) return;
+        const firstLine = currentBlockLines[0];
+        const rest = currentBlockLines.slice(1);
+        const qthLine = rest.find(x => /^QTH:/i.test(x)) || '';
+        const horLine = rest.find(x => /^Horario:/i.test(x)) || '';
+        const uniLine = rest.find(x => /^Unidad:/i.test(x)) || '';
+        const persLines = rest.filter(x => !/^QTH:/i.test(x) && !/^Horario:/i.test(x) && !/^Unidad:/i.test(x));
+
+        let os = '';
+        let titulo = firstLine;
+        const mOs = firstLine.match(/^(\d+\s*[–-]\s*O\.S\.\s*[\d/]+)\s+(.+)$/i);
+        if (mOs) {
+          os = mOs[1].trim();
+          titulo = mOs[2].trim();
+        } else {
+          const mPuesto = firstLine.match(/^(PUESTO\s+\d+)\s*[-–:]\s*(.+)$/i);
+          if (mPuesto) {
+            os = mPuesto[1].trim();
+            titulo = firstLine;
+          }
+        }
+
+        serviciosList.push({
+          id: 'SERV-IMP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          fecha: selDate,
+          categoria: currentCat,
+          estadoOp: 'pendiente',
+          novedadTexto: '',
+          os,
+          titulo,
+          qth: qthLine.replace(/^QTH:\s*/i, '').trim() || 'A confirmar',
+          horario: horLine.replace(/^Horario:\s*/i, '').trim() || 'A confirmar',
+          unidad: uniLine.replace(/^Unidad:\s*/i, '').trim(),
+          dependencia: '',
+          personal: persLines.join(NL)
+        });
+        addedCount++;
+        currentBlockLines = [];
+      };
+
+      lines.forEach(line => {
+        if (/FUENTES Y ESPEJOS DE AGUA/i.test(line)) {
+          flushBlock();
+          currentCat = 'Fuentes y Espejos de Agua';
+          return;
+        }
+        if (/SERVICIOS PREVENCIONALES/i.test(line)) {
+          flushBlock();
+          currentCat = 'Servicio Prevencional';
+          return;
+        }
+        if (/EVENTOS DEPORTIVOS/i.test(line)) {
+          flushBlock();
+          currentCat = 'Evento Deportivo';
+          return;
+        }
+        if (/^\d+\s*[–-]\s*O\.S\./i.test(line) || /^PUESTO\s+\d+/i.test(line) || /^EVENTO\s+/i.test(line)) {
+          flushBlock();
+          currentBlockLines.push(line);
+        } else if (currentBlockLines.length > 0) {
+          currentBlockLines.push(line);
+        }
+      });
+      flushBlock();
+
+      saveData();
+      renderServicios();
+      return addedCount;
+    }
+
+    function processImportServiciosText() {
+      const raw = document.getElementById('import-servicios-text').value.trim();
+      if (!raw) { showToast('Pegá el texto primero'); return; }
+      const n = parseAndImportServiciosRawText(raw);
+      closeImportServiciosModal();
+      showToast(`Importados ${n} servicios / puestos`);
+    }
+
     function handleServiciosDocxUpload(ev) {
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;
+
       if (file.name.toLowerCase().endsWith('.txt')) {
-        const r = new FileReader();
-        r.onload = e => {
-          openImportServiciosModal();
-          document.getElementById('import-servicios-text').value = e.target.result || '';
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const n = parseAndImportServiciosRawText(String(e.target.result || ''));
+          showToast(`Importados ${n} servicios desde TXT`);
         };
-        r.readAsText(file);
+        reader.readAsText(file);
         ev.target.value = '';
         return;
       }
 
       if (typeof mammoth === 'undefined') {
-        showToast('No cargó el lector Word; pegá el texto en "Pegar Orden"');
+        showToast('No cargó la librería Mammoth para leer .docx');
         ev.target.value = '';
         return;
       }
 
       const reader = new FileReader();
-      reader.onload = e => {
+      reader.onload = (e) => {
         mammoth.extractRawText({ arrayBuffer: e.target.result })
-          .then(res => {
-            openImportServiciosModal();
-            document.getElementById('import-servicios-text').value = res.value || '';
-            showToast(`Documento "${file.name}" leído. Revisá y tocá Procesar e Importar.`);
+          .then((res) => {
+            const n = parseAndImportServiciosRawText(res.value || '');
+            showToast(`Importados ${n} servicios desde "${file.name}"`);
           })
-          .catch(() => showToast('No se pudo leer el archivo Word'));
+          .catch((err) => {
+            console.error('Error leyendo .docx:', err);
+            showToast('No se pudo leer el archivo Word (.docx)');
+          });
       };
       reader.readAsArrayBuffer(file);
       ev.target.value = '';
     }
 
-    function processImportServiciosText() {
-      const raw = document.getElementById('import-servicios-text').value.trim();
-      if (!raw) { showToast('Pegá primero el contenido'); return; }
-      const selDate = getActiveServiciosDate();
-
-      const mInsp = raw.match(/JEFE DE INSPECCIONES:\s*(.+)/i);
-      const mServ = raw.match(/JEFE DE SERVICIO:\s*(.+)/i);
-      const mGdia = raw.match(/JEFE DE GUARDIA:\s*(.+)/i);
-      const mRes = raw.match(/JEFE DE RESERVA:\s*(.+)/i);
-      if (mInsp || mServ || mGdia || mRes) {
-        guardiaJefesByDate[selDate] = {
-          inspecciones: mInsp ? mInsp[1].replace(/\.$/, '').trim() : '',
-          servicio: mServ ? mServ[1].replace(/\.$/, '').trim() : '',
-          guardia: mGdia ? mGdia[1].replace(/\.$/, '').trim() : '',
-          reserva: mRes ? mRes[1].replace(/\.$/, '').trim() : ''
-        };
-      }
-
-      const parts = raw.split(/EVENTOS DEPORTIVOS/i);
-      const mainBlock = parts[0] || '';
-      const sportBlock = parts[1] || '';
-      const newItems = [];
-
-      const parseFuentesPuestos = (fuentesChunk, headerTitle) => {
-        const lines = fuentesChunk.split(/\r?\u000A/).map(l => l.trim()).filter(Boolean);
-        const fiscLines = [];
-        let inFisc = false;
-        const puestoStarts = [];
-
-        lines.forEach((l, i) => {
-          if (/^FISCALIZACI[OÓ]N/i.test(l)) { inFisc = true; fiscLines.push(l); return; }
-          if (/^(PUESTO\s*\d+|P\.\s*\d+|\d{1,2}\s*[°º]?\s*[-–.)]\s*)/i.test(l) && i > 0) {
-            inFisc = false;
-            puestoStarts.push(i);
-            return;
-          }
-          if (inFisc) fiscLines.push(l);
-        });
-
-        if (puestoStarts.length > 0) {
-          puestoStarts.forEach((startIdx, pIdx) => {
-            const endIdx = pIdx + 1 < puestoStarts.length ? puestoStarts[pIdx + 1] : lines.length;
-            const pLines = lines.slice(startIdx, endIdx);
-            const titleLine = pLines[0];
-            const qthLine = pLines.find(l => /^(QTH|LUGAR|UBICACI[OÓ]N):/i.test(l));
-            const horLine = pLines.find(l => /^HORARIO/i.test(l));
-            const uniLine = pLines.find(l => /^(UNIDAD|M[OÓ]VIL):/i.test(l));
-            const depLine = pLines.find(l => /^(ESTACI[OÓ]N|DEPENDENCIA):/i.test(l));
-
-            const qthExtracted = qthLine
-              ? qthLine.replace(/^(QTH|LUGAR|UBICACI[OÓ]N):\s*/i, '').trim()
-              : titleLine.replace(/^(PUESTO\s*\d+|P\.\s*\d+|\d{1,2}\s*[°º]?\s*[-–.)])\s*/i, '').trim();
-
-            const persDetail = [
-              ...pLines.slice(1),
-              ...(fiscLines.length ? ['', ...fiscLines] : [])
-            ].join(NL);
-
-            newItems.push({
-              id: 'SERV-FNT-' + Date.now() + '-' + newItems.length + '-' + pIdx,
-              fecha: selDate,
-              categoria: 'Fuentes y Espejos de Agua',
-              estadoOp: 'pendiente',
-              novedadTexto: '',
-              os: `PUESTO ${pIdx + 1}`,
-              titulo: `${titleLine} (${headerTitle.replace(/^\d+\s*[-–]\s*/, '')})`,
-              qth: qthExtracted || titleLine,
-              horario: horLine ? horLine.replace(/^HORARIO:\s*/i, '').trim() : (pIdx < 21 ? '12:00 a 20:00 Hs' : '14:00 a 22:00 Hs'),
-              unidad: uniLine ? uniLine.replace(/^(UNIDAD|M[OÓ]VIL):\s*/i, '').trim() : '',
-              dependencia: depLine ? depLine.replace(/^(ESTACI[OÓ]N|DEPENDENCIA):\s*/i, '').trim() : 'Espejos de Agua',
-              personal: persDetail || titleLine
-            });
-          });
-          return true;
-        }
-        return false;
-      };
-
-      const parseNumberedEntries = (txt, defaultCat) => {
-        const chunks = txt.split(/\u000A(?=\d{2}\s*[-–])/);
-        chunks.forEach((ch, idx) => {
-          const lines = ch.split(/\r?\u000A/).map(l => l.trim()).filter(Boolean);
-          if (!lines.length || !/^\d{2}\s*[-–]/.test(lines[0])) return;
-          const first = lines[0];
-          const isFuentes = /FUENTES Y\/O ESPEJOS DE AGUA/i.test(first);
-
-          if (isFuentes && parseFuentesPuestos(ch, first)) {
-            return;
-          }
-
-          const qthLine = lines.find(l => /^QTH:/i.test(l));
-          const horLines = lines.filter(l => /^HORARIO/i.test(l));
-          const uniLine = lines.find(l => /^UNIDAD:/i.test(l));
-          const persLine = lines.find(l => /^PERSONAL:/i.test(l));
-
-          newItems.push({
-            id: 'SERV-IMP-' + Date.now() + '-' + newItems.length + '-' + idx,
-            fecha: selDate,
-            categoria: isFuentes ? 'Fuentes y Espejos de Agua' : defaultCat,
-            estadoOp: 'pendiente',
-            novedadTexto: '',
-            os: first.slice(0, 22).trim(),
-            titulo: first,
-            qth: qthLine ? qthLine.replace(/^QTH:\s*/i, '').trim() : '-',
-            horario: horLines.length ? horLines.join(' | ') : '-',
-            unidad: uniLine ? uniLine.replace(/^UNIDAD:\s*/i, '').trim() : '',
-            dependencia: persLine ? persLine.replace(/^PERSONAL:\s*/i, '').trim() : '',
-            personal: lines.slice(1).join(NL)
-          });
-        });
-      };
-
-      parseNumberedEntries(mainBlock, 'Servicio Prevencional');
-      if (sportBlock) parseNumberedEntries(sportBlock, 'Evento Deportivo');
-
-      if (!newItems.length) {
-        newItems.push({
-          id: 'SERV-IMP-' + Date.now(),
-          fecha: selDate,
-          categoria: 'Servicio Prevencional',
-          estadoOp: 'pendiente',
-          novedadTexto: '',
-          os: 'ORDEN DEL DÍA',
-          titulo: 'SERVICIOS DEL DÍA IMPORTADOS',
-          qth: 'CABA',
-          horario: 'Según Orden',
-          unidad: '',
-          dependencia: '',
-          personal: raw
-        });
-      }
-
-      serviciosList = [...serviciosList.filter(s => s.fecha !== selDate), ...newItems];
-      saveData();
-      closeImportServiciosModal();
-      renderServicios();
-      showToast(`Importados ${newItems.length} servicios para el ${formatDisplayDate(selDate)}`);
-    }
-
     function copyParteServiciosText() {
       const selDate = getActiveServiciosDate();
       const j = guardiaJefesByDate[selDate] || {};
-      const dayItems = serviciosList.filter(s => s.fecha === selDate);
-      const out = [
-        `*GUARDIA DEL DÍA ${formatDisplayDate(selDate)}*`,
-        `JEFE DE INSPECCIONES: ${j.inspecciones || '-'}`,
-        `JEFE DE SERVICIO: ${j.servicio || '-'}`,
-        `JEFE DE GUARDIA: ${j.guardia || '-'}`,
-        `JEFE DE RESERVA: ${j.reserva || '-'}`,
-        '----------------------------------------',
-        '*SERVICIOS DEL DÍA:*',
-        ''
-      ];
+      const items = serviciosList.filter(s => s.fecha === selDate);
+      const out = [`*SERVICIOS DEL DÍA - ${formatDisplayDate(selDate)}*`, ''];
+      if (j.inspecciones) out.push(`• Jefe de Inspecciones: ${j.inspecciones}`);
+      if (j.servicio) out.push(`• Jefe de Servicio: ${j.servicio}`);
+      if (j.guardia) out.push(`• Jefe de Guardia: ${j.guardia}`);
+      if (j.reserva) out.push(`• Jefe de Reserva: ${j.reserva}`);
+      out.push('');
 
-      dayItems.forEach(s => {
-        const meta = getServicioStatusMeta(s.estadoOp);
-        out.push(`*[${meta.label}] ${s.titulo}*`);
-        if (s.novedadTexto) out.push(`NOVEDAD: ${s.novedadTexto}`);
-        if (s.qth) out.push(`QTH: ${s.qth}`);
-        if (s.horario) out.push(`HORARIO: ${s.horario}`);
-        if (s.unidad) out.push(`UNIDAD: ${s.unidad}`);
-        if (s.dependencia) out.push(`PERSONAL: ${s.dependencia}`);
+      items.forEach(s => {
+        const stMeta = getServicioStatusMeta(s.estadoOp);
+        out.push(`*[${stMeta.label}] ${s.os ? s.os + ' - ' : ''}${s.titulo}*`);
+        out.push(`QTH: ${s.qth}`);
+        out.push(`Horario: ${s.horario}`);
+        if (s.unidad) out.push(`Unidad: ${s.unidad}`);
+        if (s.dependencia) out.push(`Dependencia: ${s.dependencia}`);
+        if (s.novedadTexto) out.push(`Novedad: ${s.novedadTexto}`);
         if (s.personal) out.push(s.personal);
         out.push('');
       });
 
       const txt = out.join(NL).trim();
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(() => showToast('Servicios del día copiados al portapapeles')).catch(() => fallbackCopyText(txt));
+        navigator.clipboard.writeText(txt).then(() => showToast('Parte de servicios copiado')).catch(() => fallbackCopyText(txt));
       } else {
         fallbackCopyText(txt);
       }
@@ -3729,161 +3683,158 @@
     function exportServiciosWord() {
       const selDate = getActiveServiciosDate();
       const j = guardiaJefesByDate[selDate] || {};
-      const dayItems = serviciosList.filter(s => s.fecha === selDate);
+      const items = serviciosList.filter(s => s.fecha === selDate);
 
-      if (dayItems.length === 0) {
-        showToast('No hay servicios cargados para exportar en esta fecha');
-        return;
-      }
-
-      const itemsHTML = dayItems.map(s => {
+      const cardsHtml = items.map(s => {
         const meta = getServicioStatusMeta(s.estadoOp);
-        const persFormatted = escapeHTML(s.personal || 'Sin personal detallado').replace(/\r?\u000A/g, '<br>');
-        return `<table style="width:100%;border-collapse:collapse;margin-bottom:12px;border:1.5pt solid ${meta.wordBorder};background-color:${meta.wordBg};">
-          <tr>
-            <td style="padding:8px 10px;background-color:${meta.wordBg};border-bottom:1pt solid ${meta.wordBorder};">
-              <span style="display:inline-block;padding:2px 6px;font-size:9pt;font-weight:bold;background-color:${meta.wordBadgeBg};color:${meta.wordBadgeColor};">${meta.label}</span>
-              <strong style="font-size:10.5pt;margin-left:6px;">${escapeHTML(s.titulo)}</strong>
-              <span style="font-size:9pt;color:#334155;"> (${escapeHTML(s.categoria)})</span>
-            </td>
-          </tr>
-          ${s.novedadTexto ? `<tr><td style="padding:6px 10px;background-color:#fef08a;font-size:9.5pt;font-weight:bold;color:#713f12;">NOVEDAD: ${escapeHTML(s.novedadTexto)}</td></tr>` : ''}
-          <tr>
-            <td style="padding:8px 10px;font-size:9.5pt;line-height:1.4;">
-              <div><strong>QTH:</strong> ${escapeHTML(s.qth || '-')}</div>
-              <div><strong>HORARIO:</strong> ${escapeHTML(s.horario || '-')}</div>
-              ${s.unidad ? `<div><strong>UNIDAD:</strong> ${escapeHTML(s.unidad)}</div>` : ''}
-              ${s.dependencia ? `<div><strong>DEPENDENCIA:</strong> ${escapeHTML(s.dependencia)}</div>` : ''}
-              <div style="margin-top:6px;"><strong>PERSONAL:</strong><br>${persFormatted}</div>
-            </td>
-          </tr>
-        </table>`;
+        return `
+          <div style="border:2px solid ${meta.wordBorder}; background:${meta.wordBg}; border-radius:8px; padding:12px; margin-bottom:14px;">
+            <div style="margin-bottom:6px;">
+              <span style="background:${meta.wordBadgeBg}; color:${meta.wordBadgeColor}; padding:2px 8px; border-radius:4px; font-size:10px; font-weight:bold; text-transform:uppercase;">${escapeHTML(meta.label)}</span>
+              <strong style="font-size:13px; color:#0f172a; margin-left:6px;">${escapeHTML(s.os ? s.os + ' — ' : '')}${escapeHTML(s.titulo)}</strong>
+            </div>
+            <div style="font-size:11px; color:#1e293b; margin-bottom:4px;">
+              <strong>QTH:</strong> ${escapeHTML(s.qth)} &nbsp;|&nbsp; <strong>Horario:</strong> ${escapeHTML(s.horario)}
+            </div>
+            ${(s.unidad || s.dependencia) ? `<div style="font-size:11px; color:#334155; margin-bottom:4px;">
+              ${s.unidad ? `<strong>Unidad:</strong> ${escapeHTML(s.unidad)} &nbsp;` : ''}
+              ${s.dependencia ? `<strong>Dependencia:</strong> ${escapeHTML(s.dependencia)}` : ''}
+            </div>` : ''}
+            ${s.novedadTexto ? `<div style="font-size:11px; color:#854d0e; font-weight:bold; margin-bottom:4px;">Novedad: ${escapeHTML(s.novedadTexto)}</div>` : ''}
+            <div style="font-size:11px; color:#0f172a; white-space:pre-line; background:rgba(255,255,255,0.65); padding:8px; border-radius:6px;">${escapeHTML(s.personal || '')}</div>
+          </div>`;
       }).join('');
 
-      const docHTML = `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-<head><meta charset="utf-8"><title>Servicios del Día ${formatDisplayDate(selDate)}</title></head>
-<body style="font-family:Calibri,Arial,sans-serif;font-size:10.5pt;color:#0f172a;">
-  <h2 style="margin:0 0 6px 0;text-transform:uppercase;">GUARDIA DEL DÍA ${formatDisplayDate(selDate)}</h2>
-  <table style="width:100%;border-collapse:collapse;margin-bottom:14px;border:1pt solid #94a3b8;font-size:9.5pt;">
-    <tr><td style="padding:5px 8px;border:1pt solid #cbd5e1;"><strong>JEFE DE INSPECCIONES:</strong> ${escapeHTML(j.inspecciones || '-')}</td><td style="padding:5px 8px;border:1pt solid #cbd5e1;"><strong>JEFE DE SERVICIO:</strong> ${escapeHTML(j.servicio || '-')}</td></tr>
-    <tr><td style="padding:5px 8px;border:1pt solid #cbd5e1;"><strong>JEFE DE GUARDIA:</strong> ${escapeHTML(j.guardia || '-')}</td><td style="padding:5px 8px;border:1pt solid #cbd5e1;"><strong>JEFE DE RESERVA:</strong> ${escapeHTML(j.reserva || '-')}</td></tr>
-  </table>
-  <p style="font-size:9pt;margin-bottom:10px;">
-    <strong>Referencias de estado:</strong>
-    <span style="background:#dcfce7;border:1px solid #16a34a;padding:1px 6px;">Verde: Implantado</span> &nbsp;
-    <span style="background:#fef9c3;border:1px solid #ca8a04;padding:1px 6px;">Amarillo: Con Novedad</span> &nbsp;
-    <span style="background:#fee2e2;border:1px solid #dc2626;padding:1px 6px;">Rojo: Finalizado</span>
-  </p>
-  ${itemsHTML}
-</body>
-</html>`;
+      const htmlDoc = `<!DOCTYPE html>
+      <html>
+      <head><meta charset="utf-8"><title>Servicios del Día ${escapeHTML(formatDisplayDate(selDate))}</title></head>
+      <body style="font-family:Arial,sans-serif; color:#0f172a; padding:24px;">
+        <h2 style="margin:0 0 4px 0;">SERVICIOS DEL DÍA — ${escapeHTML(formatDisplayDate(selDate))}</h2>
+        <p style="font-size:11px; color:#475569; margin:0 0 14px 0;">
+          <strong>Jefe de Inspecciones:</strong> ${escapeHTML(j.inspecciones || '-')} &nbsp;|&nbsp;
+          <strong>Jefe de Servicio:</strong> ${escapeHTML(j.servicio || '-')} &nbsp;|&nbsp;
+          <strong>Jefe de Guardia:</strong> ${escapeHTML(j.guardia || '-')} &nbsp;|&nbsp;
+          <strong>Jefe de Reserva:</strong> ${escapeHTML(j.reserva || '-')}
+        </p>
+        ${cardsHtml || '<p>Sin servicios cargados para esta fecha.</p>'}
+      </body>
+      </html>`;
 
-      const blob = new Blob(['\ufeff' + docHTML], { type: 'application/msword;charset=utf-8' });
+      const blob = new Blob(['\ufeff' + htmlDoc], { type: 'application/msword;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Servicios_del_Dia_${selDate}.doc`;
+      a.download = `servicios_dia_${selDate}.doc`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast(`Word exportado: Servicios_del_Dia_${selDate}.doc`);
+      showToast(`Exportado Word: servicios_dia_${selDate}.doc`);
     }
 
     function downloadFullBackupJSON() {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        units,
-        novedades,
-        materiales,
-        personalList,
-        serviciosList,
-        guardiaJefesByDate
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+      const payload = { version: 3, exportedAt: new Date().toISOString(), units, novedades, materiales, personalList, serviciosList, guardiaJefesByDate };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = `respaldo_flota_${getLocalDateString(new Date())}.json`;
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-      showToast('Respaldo JSON descargado');
+      showToast('Respaldo descargado');
     }
 
     function uploadFullBackupJSON(ev) {
-      const file = ev.target.files[0];
+      const file = ev.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
           const data = JSON.parse(e.target.result);
-          applyRemoteFlotaData(data);
-          saveData();
-          showToast('Respaldo cargado');
-        } catch (err) {
-          showToast('Error al leer JSON');
-        }
+          if (Array.isArray(data.units) && Array.isArray(data.novedades)) {
+            units = data.units.map(u => ({ ...u, base: normalizeBaseName(u.base) }));
+            novedades = data.novedades;
+            materiales = Array.isArray(data.materiales) ? data.materiales : [];
+            personalList = Array.isArray(data.personalList) ? data.personalList : personalList;
+            serviciosList = Array.isArray(data.serviciosList) ? data.serviciosList : serviciosList;
+            guardiaJefesByDate = (data.guardiaJefesByDate && typeof data.guardiaJefesByDate === 'object') ? data.guardiaJefesByDate : guardiaJefesByDate;
+            saveData(); populateUnitSelects(); renderTableroVisual(); renderPanel(); renderHistorial(); renderUnidades(); renderMateriales(); renderPersonal(); renderServicios();
+            showToast('Respaldo restaurado');
+          }
+        } catch { showToast('Archivo JSON inválido'); }
       };
       reader.readAsText(file);
       ev.target.value = '';
     }
 
-    function openConfirmModal(title, message, onAccept) {
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
-      pendingConfirmCallback = onAccept;
-      const m = document.getElementById('modal-confirm'); m.classList.remove('hidden'); m.classList.add('flex');
-    }
-
-    function closeConfirmModal() { const m = document.getElementById('modal-confirm'); m.classList.add('hidden'); m.classList.remove('flex'); pendingConfirmCallback = null; }
-
     function confirmAction(type) {
       if (type === 'demo') {
-        openConfirmModal('Restaurar ejemplo', '¿Reemplazar datos actuales con los de ejemplo?', () => {
+        openConfirmModal('Restaurar datos de ejemplo', '¿Reemplazar los datos actuales por los de ejemplo?', () => {
           const d = generateDemoData();
-          const sSeed = getDefaultServiciosSeed();
-          units = d.demoUnits;
-          novedades = d.demoNovedades;
-          materiales = d.demoMateriales;
+          units = d.demoUnits; novedades = d.demoNovedades; materiales = d.demoMateriales;
           personalList = getDefaultPersonalSeed();
+          const sSeed = getDefaultServiciosSeed();
           serviciosList = sSeed.items;
           guardiaJefesByDate = sSeed.jefes;
-          saveData();
-          renderTableroVisual(); renderPanel(); renderHistorial(); renderUnidades(); renderMateriales(); renderPersonal(); renderServicios();
-          showToast('Datos restaurados');
+          saveData(); populateUnitSelects(); renderTableroVisual(); renderPanel(); renderHistorial(); renderUnidades(); renderMateriales(); renderPersonal(); renderServicios();
+          showToast('Datos de ejemplo restaurados');
         });
-      } else if (type === 'clear') {
-        openConfirmModal('Vaciar todo', '¿Borrar todas las unidades y registros?', () => {
-          units = []; novedades = []; materiales = []; personalList = []; serviciosList = []; guardiaJefesByDate = {}; saveData();
-          renderTableroVisual(); renderPanel(); renderHistorial(); renderUnidades(); renderMateriales(); renderPersonal(); renderServicios(); showToast('Base vaciada');
+      } else {
+        openConfirmModal('Vaciar todos los datos', '¿Borrar unidades, novedades y materiales?', () => {
+          units = []; novedades = []; materiales = []; personalList = []; serviciosList = []; guardiaJefesByDate = {};
+          saveData(); populateUnitSelects(); renderTableroVisual(); renderPanel(); renderHistorial(); renderUnidades(); renderMateriales(); renderPersonal(); renderServicios();
+          showToast('Datos vaciados');
         });
       }
     }
 
-    let toastTimeout = null;
+    function openConfirmModal(title, msg, onAccept) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = msg;
+      pendingConfirmCallback = onAccept;
+      const btn = document.getElementById('confirm-accept-btn');
+      btn.onclick = () => { if (pendingConfirmCallback) pendingConfirmCallback(); closeConfirmModal(); };
+      const m = document.getElementById('modal-confirm'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const m = document.getElementById('modal-confirm'); m.classList.add('hidden'); m.classList.remove('flex');
+      pendingConfirmCallback = null;
+    }
+
     function showToast(msg) {
       const toast = document.getElementById('toast');
       document.getElementById('toast-message').textContent = msg;
       toast.classList.remove('hidden'); toast.classList.add('flex');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 3000);
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 2800);
     }
 
-    function updateLiveClock() {
-      const now = new Date();
-      const el = document.getElementById('live-clock');
-      if (el) el.textContent = `${formatDisplayDate(getLocalDateString(now))} ${now.toTimeString().slice(0, 8)}`;
-      const mEl = document.getElementById('mobile-clock');
-      if (mEl) mEl.textContent = now.toTimeString().slice(0, 5) + ' hs';
+    function startClock() {
+      const tick = () => {
+        const now = new Date();
+        const f = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+        const el = document.getElementById('live-clock');
+        if (el) el.textContent = f;
+        const mEl = document.getElementById('mobile-clock');
+        if (mEl) mEl.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      };
+      tick(); setInterval(tick, 1000);
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('confirm-accept-btn').addEventListener('click', () => {
-        if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
-        closeConfirmModal();
-      });
+    document.addEventListener('DOMContentLoaded', () => {
+      startClock();
       loadData();
-      setTodayDate();
-      updateLiveClock();
-      setInterval(updateLiveClock, 1000);
+      const todayStr = getLocalDateString(new Date());
+      if (document.getElementById('panel-date')) document.getElementById('panel-date').value = todayStr;
+      if (document.getElementById('tablero-date')) document.getElementById('tablero-date').value = todayStr;
+      if (document.getElementById('servicios-date')) document.getElementById('servicios-date').value = getActiveServiciosDate();
+      populateUnitSelects();
+      renderTableroVisual();
+      renderPanel();
+      renderHistorial();
+      renderUnidades();
+      renderMateriales();
+      renderPersonal();
+      renderServicios();
+      updateImportPlaceholder();
     });
   </script>
 </body>
