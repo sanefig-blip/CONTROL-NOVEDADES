@@ -553,10 +553,11 @@
   <div id="modal-novedad" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden">
       <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-        <h3 class="text-lg font-bold">Registrar Novedad de Unidad</h3>
+        <h3 id="modal-novedad-title" class="text-lg font-bold">Registrar Novedad de Unidad</h3>
         <button type="button" onclick="closeNovedadModal()" class="text-slate-400 hover:text-white">✕</button>
       </div>
       <form id="form-novedad" onsubmit="handleSaveNovedad(event)" class="p-6 space-y-4">
+        <input type="hidden" id="nov-edit-id" />
         <div id="novedad-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
           <span id="novedad-error-text"></span>
         </div>
@@ -924,7 +925,7 @@
     }
 
     function applyRemoteFlotaData(remoteData) {
-      if (Array.isArray(remoteData.units)) units = remoteData.units;
+      if (Array.isArray(remoteData.units)) units = remoteData.units.map(u => ({ ...u, base: normalizeBaseName(u.base) }));
       if (Array.isArray(remoteData.novedades)) novedades = remoteData.novedades;
       if (Array.isArray(remoteData.materiales)) materiales = remoteData.materiales;
 
@@ -991,7 +992,7 @@
       const storedNovedades = localStorage.getItem(STORAGE_KEYS.NOVEDADES);
       const storedMateriales = localStorage.getItem(STORAGE_KEYS.MATERIALES);
       if (storedUnits && storedNovedades) {
-        units = JSON.parse(storedUnits);
+        units = JSON.parse(storedUnits).map(u => ({ ...u, base: normalizeBaseName(u.base) }));
         novedades = JSON.parse(storedNovedades);
         materiales = storedMateriales ? JSON.parse(storedMateriales) : [];
       } else {
@@ -1012,6 +1013,88 @@
       }
     }
 
+    function normalizeBaseName(rawBase) {
+      let s = String(rawBase || '').trim().toUpperCase();
+      if (!s) return 'SIN BASE';
+      s = s.replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim();
+
+      const aliases = {
+        'ESTACION I PUERTO MADERO': 'ESTACION I "PUERTO MADERO"',
+        'ESTACION II PATRICIOS': 'ESTACION II "PATRICIOS"',
+        'ESTACION III BARRACAS': 'ESTACION III "BARRACAS"',
+        'ESTACION IV RECOLETA': 'ESTACION IV "RECOLETA"',
+        'ESTACION V CTE GRAL. A. VAZQUEZ': 'ESTACION V "CMTE. GRAL. VAZQUEZ"',
+        'ESTACION V CMTE. GRAL. VAZQUEZ': 'ESTACION V "CMTE. GRAL. VAZQUEZ"',
+        'ESTACION VI CRIO. MAYOR M. FIRMA PAZ': 'ESTACION VI "CRIO. MAYOR FIRMA PAZ"',
+        'ESTACION VI CRIO. MAYOR FIRMA PAZ': 'ESTACION VI "CRIO. MAYOR FIRMA PAZ"',
+        'ESTACION VII FLORES': 'ESTACION VII "FLORES"',
+        'ESTACION VIII NUEVA CHICAGO': 'ESTACION VIII "NUEVA CHICAGO"',
+        'ESTACION IX VERSAILLES': 'ESTACION IX "VERSAILLES"',
+        'ESTACION X LUGANO': 'ESTACION X "LUGANO"',
+        'ESTACION XI ALBARIÑO': 'ESTACION XI "ALBARIÑO"',
+        'DTO. VILLA URQUIZA': 'DTO. URQUIZA',
+        'DESTACAMENTO VILLA URQUIZA': 'DTO. URQUIZA',
+        'DESTACAMENTO POMPEYA': 'DTO. POMPEYA',
+        'DESTACAMENTO BOCA': 'DTO. BOCA',
+        'DESTACAMENTO RETIRO': 'DTO. RETIRO',
+        'DESTACAMENTO MISERERE': 'DTO. MISERERE',
+        'DESTACAMENTO SAAVEDRA': 'DTO. SAAVEDRA',
+        'DESTACAMENTO PALERMO': 'DTO. PALERMO',
+        'DESTACAMENTO CHACARITA': 'DTO. CHACARITA',
+        'DESTACAMENTO VELEZ SARSFIELD': 'DTO. VELEZ SARSFIELD',
+        'DESTACAMENTO CABALLITO': 'DESTACAMENTO CABALLITO',
+        'DESTACAMENTO GER 3 RIT': 'DESTACAMENTO GER 3 "RIT"'
+      };
+
+      return aliases[s] || s;
+    }
+
+    function getBaseOrderRank(baseName) {
+      const u = normalizeBaseName(baseName);
+      const fixedOrder = [
+        'ESTACION I "PUERTO MADERO"',
+        'ESTACION II "PATRICIOS"',
+        'ESTACION III "BARRACAS"',
+        'ESTACION IV "RECOLETA"',
+        'ESTACION V "CMTE. GRAL. VAZQUEZ"',
+        'ESTACION VI "CRIO. MAYOR FIRMA PAZ"',
+        'ESTACION VII "FLORES"',
+        'ESTACION VIII "NUEVA CHICAGO"',
+        'ESTACION IX "VERSAILLES"',
+        'ESTACION X "LUGANO"',
+        'ESTACION XI "ALBARIÑO"',
+        'DTO. POMPEYA',
+        'DTO. BOCA',
+        'DTO. RETIRO',
+        'DTO. MISERERE',
+        'DTO. URQUIZA',
+        'DTO. SAAVEDRA',
+        'DTO. PALERMO',
+        'DTO. CHACARITA',
+        'DTO. VELEZ SARSFIELD',
+        'DESTACAMENTO CABALLITO',
+        'DESTACAMENTO GER 3 "RIT"',
+        'O.C.O.B.',
+        'URIP CENTRO',
+        'URIP NORTE',
+        'OFICINA COORDINACION Y CONTROL DE FLOTA',
+        'OFICINA DE TRANSPORTE FORENSE',
+        'OFICINA DE SINIESTROS',
+        'BRIGADA DE EMERGENCIAS ESPECIALES',
+        'UNIDAD MEDICA',
+        'K9'
+      ];
+      const idx = fixedOrder.indexOf(u);
+      return idx === -1 ? 999 : idx;
+    }
+
+    function compareBasesOperativo(a, b) {
+      const ra = getBaseOrderRank(a);
+      const rb = getBaseOrderRank(b);
+      if (ra !== rb) return ra - rb;
+      return String(a).localeCompare(String(b), 'es');
+    }
+
     function getUnitStatusForDate(unit, targetDateStr) {
       const endOfDayLimit = `${targetDateStr}T23:59:59`;
       const relevant = novedades
@@ -1020,6 +1103,7 @@
       if (relevant.length > 0) {
         const latest = relevant[relevant.length - 1];
         return {
+          novedadId: latest.id,
           estado: latest.estado,
           disponible: Boolean(latest.disponible),
           fechaHora: latest.fechaHora,
@@ -1030,6 +1114,7 @@
         };
       }
       return {
+        novedadId: null,
         estado: unit.estadoBase,
         disponible: AVAILABLE_STATES.includes(unit.estadoBase),
         fechaHora: null,
@@ -1144,18 +1229,19 @@
 
       const baseMap = new Map();
       evaluated.forEach(item => {
-        const b = item.unit.base || 'Sin Base';
+        const b = normalizeBaseName(item.unit.base || 'Sin Base');
         if (!baseMap.has(b)) baseMap.set(b, { base: b, items: [], total: 0, disp: 0, noDisp: 0 });
         const e = baseMap.get(b);
         e.items.push(item);
         e.total += 1;
         if (item.status.disponible) e.disp += 1; else e.noDisp += 1;
       });
-      const sortedBases = [...baseMap.values()].sort((a, b) => a.base.localeCompare(b.base));
+      const sortedBases = [...baseMap.values()].sort((a, b) => compareBasesOperativo(a.base, b.base));
 
       document.getElementById('tablero-totales-grid').innerHTML = sortedBases.map(b => {
         const sel = tableroSelectedBase === b.base ? 'ring-2 ring-blue-600 border-blue-600 bg-blue-50/50' : 'border-slate-200 bg-slate-50/70';
-        return `<button type="button" onclick="toggleTableroBase('${escapeHTML(b.base)}')" class="text-left p-3 rounded-xl border ${sel}">
+        const safeBaseArg = b.base.replace(/'/g, "\\'");
+        return `<button type="button" onclick="toggleTableroBase('${safeBaseArg}')" class="text-left p-3 rounded-xl border ${sel}">
           <div class="flex items-center justify-between gap-1">
             <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHTML(b.base)}</span>
             <span class="text-[11px] font-black px-1.5 py-0.5 rounded bg-slate-200 text-slate-800">${b.total}</span>
@@ -1181,15 +1267,30 @@
           if (status.estado === 'Reserva') { cls = 'bg-teal-50/80 border-teal-300'; pill = 'bg-teal-600 text-white'; }
           else if (status.estado === 'En taller' || status.estado === 'Mantenimiento preventivo') { cls = 'bg-amber-50/90 border-amber-300'; pill = 'bg-amber-500 text-slate-950'; }
           else if (!status.disponible) { cls = 'bg-rose-50/90 border-rose-300'; pill = 'bg-rose-600 text-white'; }
-          return `<div onclick="openNovedadModal('${unit.id}')" class="cursor-pointer rounded-xl border-2 p-3.5 ${cls} hover:shadow-md transition-all">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="text-sm font-black text-slate-900">${escapeHTML(unit.interno)}</div>
-                <p class="text-xs font-semibold text-slate-600">${escapeHTML(unit.tipo)}</p>
+
+          const editAction = status.isFromNovedad && status.novedadId
+            ? `openEditNovedadModal('${status.novedadId}')`
+            : `openUnitModal('${unit.id}')`;
+
+          return `<div class="rounded-xl border-2 p-3.5 ${cls} hover:shadow-md transition-all flex flex-col justify-between">
+            <div onclick="openNovedadModal('${unit.id}')" class="cursor-pointer">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-sm font-black text-slate-900">${escapeHTML(unit.interno)}</div>
+                  <p class="text-xs font-semibold text-slate-600">${escapeHTML(unit.tipo)}</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${pill}">${escapeHTML(status.estado)}</span>
               </div>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${pill}">${escapeHTML(status.estado)}</span>
+              <p class="text-[11px] text-slate-700 mt-2 line-clamp-2">${escapeHTML(status.motivo)}</p>
             </div>
-            <p class="text-[11px] text-slate-700 mt-2 line-clamp-2">${escapeHTML(status.motivo)}</p>
+            <div class="mt-3 pt-2 border-t border-slate-900/10 flex items-center justify-between gap-1.5">
+              <button type="button" onclick="${editAction}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/90 hover:bg-white text-slate-800 border border-slate-300/80 shadow-xs transition-colors">
+                Editar
+              </button>
+              <button type="button" onclick="openNovedadModal('${unit.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-600/10 hover:bg-blue-600 text-blue-800 hover:text-white transition-colors">
+                + Novedad
+              </button>
+            </div>
           </div>`;
         }).join('');
         return `<div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
@@ -1212,7 +1313,7 @@
       const select = document.getElementById('panel-base-filter');
       if (!select) return;
       const cur = select.value;
-      const bases = [...new Set(units.map(u => u.base).filter(Boolean))].sort();
+      const bases = [...new Set(units.map(u => normalizeBaseName(u.base)).filter(Boolean))].sort(compareBasesOperativo);
       select.innerHTML = '<option value="all">Todas las bases</option>';
       bases.forEach(b => { const o = document.createElement('option'); o.value = b; o.textContent = b; select.appendChild(o); });
       if (bases.includes(cur)) select.value = cur;
@@ -1236,35 +1337,44 @@
       document.getElementById('kpi-fecha-label').textContent = `Registros del ${formatDisplayDate(selectedDate)}`;
 
       const filtered = evaluated.filter(({ unit, status }) => {
+        const normBase = normalizeBaseName(unit.base);
         if (currentDispFilter === 'available' && !status.disponible) return false;
         if (currentDispFilter === 'unavailable' && status.disponible) return false;
-        if (baseFilter !== 'all' && unit.base !== baseFilter) return false;
-        if (q && !`${unit.interno} ${unit.patente} ${unit.tipo} ${unit.base} ${status.estado} ${status.motivo}`.toLowerCase().includes(q)) return false;
+        if (baseFilter !== 'all' && normBase !== baseFilter) return false;
+        if (q && !`${unit.interno} ${unit.patente} ${unit.tipo} ${normBase} ${status.estado} ${status.motivo}`.toLowerCase().includes(q)) return false;
         return true;
-      });
+      }).sort((a, b) => compareBasesOperativo(a.unit.base, b.unit.base) || a.unit.interno.localeCompare(b.unit.interno));
 
       const tbody = document.getElementById('panel-table-body');
       const empty = document.getElementById('panel-empty-state');
       if (filtered.length === 0) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
       empty.classList.add('hidden');
-      tbody.innerHTML = filtered.map(({ unit, status }) => `<tr class="hover:bg-slate-50">
-        <td class="py-3.5 px-5 font-bold text-slate-900">${escapeHTML(unit.interno)}</td>
-        <td class="py-3.5 px-4">${escapeHTML(unit.tipo)}</td>
-        <td class="py-3.5 px-4">${escapeHTML(unit.base)}</td>
-        <td class="py-3.5 px-4">${getStatusBadgeHTML(status.estado)}</td>
-        <td class="py-3.5 px-4 text-xs font-bold ${status.disponible ? 'text-emerald-700' : 'text-rose-700'}">${status.disponible ? 'PARA SERVICIO' : 'NO DISPONIBLE'}</td>
-        <td class="py-3.5 px-4 text-xs">${formatDisplayDateTime(status.fechaHora)}</td>
-        <td class="py-3.5 px-4 text-xs text-slate-600">${escapeHTML(status.motivo)}</td>
-        <td class="py-3.5 px-5 text-right"><button type="button" onclick="openNovedadModal('${unit.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white">+ Novedad</button></td>
-      </tr>`).join('');
+      tbody.innerHTML = filtered.map(({ unit, status }) => {
+        const editAction = status.isFromNovedad && status.novedadId
+          ? `openEditNovedadModal('${status.novedadId}')`
+          : `openUnitModal('${unit.id}')`;
+        return `<tr class="hover:bg-slate-50">
+          <td class="py-3.5 px-5 font-bold text-slate-900">${escapeHTML(unit.interno)}</td>
+          <td class="py-3.5 px-4">${escapeHTML(unit.tipo)}</td>
+          <td class="py-3.5 px-4">${escapeHTML(normalizeBaseName(unit.base))}</td>
+          <td class="py-3.5 px-4">${getStatusBadgeHTML(status.estado)}</td>
+          <td class="py-3.5 px-4 text-xs font-bold ${status.disponible ? 'text-emerald-700' : 'text-rose-700'}">${status.disponible ? 'PARA SERVICIO' : 'NO DISPONIBLE'}</td>
+          <td class="py-3.5 px-4 text-xs">${formatDisplayDateTime(status.fechaHora)}</td>
+          <td class="py-3.5 px-4 text-xs text-slate-600">${escapeHTML(status.motivo)}</td>
+          <td class="py-3.5 px-5 text-right whitespace-nowrap space-x-1.5">
+            <button type="button" onclick="${editAction}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Editar</button>
+            <button type="button" onclick="openNovedadModal('${unit.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white">+ Novedad</button>
+          </td>
+        </tr>`;
+      }).join('');
     }
 
     function populateUnitSelects() {
-      const sorted = [...units].sort((a, b) => a.interno.localeCompare(b.interno));
+      const sorted = [...units].sort((a, b) => compareBasesOperativo(a.base, b.base) || a.interno.localeCompare(b.interno));
       const novSel = document.getElementById('nov-unidad');
       if (novSel) {
         novSel.innerHTML = '<option value="">-- Seleccionar unidad --</option>';
-        sorted.forEach(u => { const o = document.createElement('option'); o.value = u.id; o.textContent = `${u.interno} — ${u.base}`; novSel.appendChild(o); });
+        sorted.forEach(u => { const o = document.createElement('option'); o.value = u.id; o.textContent = `${u.interno} — ${normalizeBaseName(u.base)}`; novSel.appendChild(o); });
       }
       const histSel = document.getElementById('hist-filter-unit');
       if (histSel) {
@@ -1276,7 +1386,7 @@
       const matModal = document.getElementById('mat-unidad');
       if (matModal) {
         matModal.innerHTML = '<option value="PANOL">Pañol / Depósito General</option>';
-        sorted.forEach(u => { const o = document.createElement('option'); o.value = u.id; o.textContent = `${u.interno} — ${u.base}`; matModal.appendChild(o); });
+        sorted.forEach(u => { const o = document.createElement('option'); o.value = u.id; o.textContent = `${u.interno} — ${normalizeBaseName(u.base)}`; matModal.appendChild(o); });
       }
       const matFilter = document.getElementById('mat-filter-unit');
       if (matFilter) {
@@ -1291,11 +1401,32 @@
       populateUnitSelects();
       document.getElementById('novedad-error').classList.add('hidden');
       document.getElementById('form-novedad').reset();
+      document.getElementById('nov-edit-id').value = '';
+      document.getElementById('modal-novedad-title').textContent = 'Registrar Novedad de Unidad';
       const selectedDate = document.getElementById('tablero-date')?.value || document.getElementById('panel-date')?.value || getLocalDateString(new Date());
       document.getElementById('nov-fecha-hora').value = getLocalDateTimeInputString(selectedDate, new Date());
       if (preselectedUnitId) document.getElementById('nov-unidad').value = preselectedUnitId;
       document.getElementById('nov-estado').value = 'En servicio';
       onEstadoNovedadChange();
+      const m = document.getElementById('modal-novedad');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function openEditNovedadModal(novId) {
+      const nov = novedades.find(n => n.id === novId);
+      if (!nov) return;
+      populateUnitSelects();
+      document.getElementById('novedad-error').classList.add('hidden');
+      document.getElementById('form-novedad').reset();
+      document.getElementById('nov-edit-id').value = nov.id;
+      document.getElementById('modal-novedad-title').textContent = 'Editar Novedad Registrada';
+      document.getElementById('nov-unidad').value = nov.unitId;
+      document.getElementById('nov-estado').value = nov.estado;
+      document.getElementById('nov-disponible').value = nov.disponible ? 'true' : 'false';
+      document.getElementById('nov-fecha-hora').value = nov.fechaHora;
+      document.getElementById('nov-operador').value = nov.operador || '';
+      document.getElementById('nov-motivo').value = nov.motivo || '';
+      document.getElementById('motivo-req-mark').classList.toggle('hidden', Boolean(nov.disponible));
       const m = document.getElementById('modal-novedad');
       m.classList.remove('hidden'); m.classList.add('flex');
     }
@@ -1314,6 +1445,7 @@
 
     function handleSaveNovedad(e) {
       e.preventDefault();
+      const editId = document.getElementById('nov-edit-id').value;
       const unitId = document.getElementById('nov-unidad').value;
       const estado = document.getElementById('nov-estado').value;
       const disponible = document.getElementById('nov-disponible').value === 'true';
@@ -1326,7 +1458,23 @@
       if (!unitId || !estado || !fechaHora) { errText.textContent = 'Completá los campos obligatorios.'; errBox.classList.remove('hidden'); return; }
       if (!disponible && !motivo) { errText.textContent = 'Detallá el motivo cuando la unidad no queda disponible.'; errBox.classList.remove('hidden'); return; }
 
-      novedades.push({ id: 'NOV-' + Date.now(), unitId, estado, disponible, fechaHora, motivo: motivo || `Estado: ${estado}`, operador: operador || 'Guardia' });
+      if (editId) {
+        const idx = novedades.findIndex(n => n.id === editId);
+        if (idx !== -1) {
+          novedades[idx] = {
+            ...novedades[idx],
+            unitId,
+            estado,
+            disponible,
+            fechaHora,
+            motivo: motivo || `Estado: ${estado}`,
+            operador: operador || 'Guardia'
+          };
+        }
+      } else {
+        novedades.push({ id: 'NOV-' + Date.now(), unitId, estado, disponible, fechaHora, motivo: motivo || `Estado: ${estado}`, operador: operador || 'Guardia' });
+      }
+
       saveData();
       const dOnly = fechaHora.split('T')[0];
       if (dOnly) {
@@ -1337,7 +1485,7 @@
       renderTableroVisual();
       renderPanel();
       renderHistorial();
-      showToast('Novedad guardada');
+      showToast(editId ? 'Novedad actualizada' : 'Novedad guardada');
     }
 
     function renderHistorial() {
@@ -1365,7 +1513,10 @@
         <td class="py-3.5 px-4 text-xs font-bold">${n.disponible ? 'SÍ' : 'NO'}</td>
         <td class="py-3.5 px-4 text-xs">${escapeHTML(n.motivo)}</td>
         <td class="py-3.5 px-4 text-xs">${escapeHTML(n.operador || '-')}</td>
-        <td class="py-3.5 px-5 text-right"><button type="button" onclick="confirmDeleteNovedad('${n.id}')" class="text-rose-600 text-xs font-semibold">Eliminar</button></td>
+        <td class="py-3.5 px-5 text-right whitespace-nowrap space-x-2">
+          <button type="button" onclick="openEditNovedadModal('${n.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800">Editar</button>
+          <button type="button" onclick="confirmDeleteNovedad('${n.id}')" class="text-rose-600 text-xs font-semibold hover:underline">Eliminar</button>
+        </td>
       </tr>`).join('');
     }
 
@@ -1426,7 +1577,7 @@
         interno: document.getElementById('unit-interno').value.trim(),
         patente: document.getElementById('unit-patente').value.trim().toUpperCase(),
         tipo: document.getElementById('unit-tipo').value.trim(),
-        base: document.getElementById('unit-base').value.trim(),
+        base: normalizeBaseName(document.getElementById('unit-base').value.trim()),
         estadoBase: document.getElementById('unit-estado-base').value
       };
       if (editId) {
@@ -1545,14 +1696,14 @@
       const baseMap = new Map();
       units.forEach(u => {
         const st = getUnitStatusForDate(u, selectedDate);
-        const b = u.base || 'Sin Base';
+        const b = normalizeBaseName(u.base || 'Sin Base');
         if (!baseMap.has(b)) baseMap.set(b, { base: b, total: 0, disp: 0, noDisp: 0 });
         const e = baseMap.get(b);
         e.total += 1;
         if (st.disponible) e.disp += 1; else e.noDisp += 1;
       });
       const headers = ['Fecha', 'Estacion / Base', 'Total', 'Para Servicio', 'No Disponibles'];
-      const rows = [...baseMap.values()].sort((a, b) => a.base.localeCompare(b.base)).map(b => [formatDisplayDate(selectedDate), b.base, b.total, b.disp, b.noDisp].map(v => `"${v}"`).join(';'));
+      const rows = [...baseMap.values()].sort((a, b) => compareBasesOperativo(a.base, b.base)).map(b => [formatDisplayDate(selectedDate), b.base, b.total, b.disp, b.noDisp].map(v => `"${v}"`).join(';'));
       downloadCSVFile(`totales_flota_${selectedDate}.csv`, [headers.join(';'), ...rows].join('\n'));
     }
 
@@ -1582,7 +1733,7 @@
 
       const baseMap = new Map();
       evaluated.forEach(({ unit, status }) => {
-        const b = unit.base || 'Sin Base';
+        const b = normalizeBaseName(unit.base || 'Sin Base');
         if (!baseMap.has(b)) baseMap.set(b, { base: b, total: 0, disp: 0, noDisp: 0 });
         const e = baseMap.get(b);
         e.total += 1;
@@ -1598,16 +1749,18 @@
       ];
 
       [...baseMap.values()]
-        .sort((a, b) => a.base.localeCompare(b.base))
+        .sort((a, b) => compareBasesOperativo(a.base, b.base))
         .forEach(b => {
           lineas.push(`• ${b.base}: ${b.disp}/${b.total} disp.${b.noDisp > 0 ? ` (${b.noDisp} F/S)` : ''}`);
         });
 
-      const fsItems = evaluated.filter(x => !x.status.disponible);
+      const fsItems = evaluated
+        .filter(x => !x.status.disponible)
+        .sort((a, b) => compareBasesOperativo(a.unit.base, b.unit.base));
       if (fsItems.length > 0) {
         lineas.push('', '*UNIDADES FUERA DE SERVICIO / NO DISPONIBLES:*');
         fsItems.forEach(({ unit, status }) => {
-          lineas.push(`• ${unit.base} | ${unit.interno} (${unit.tipo}) — ${status.estado}: ${status.motivo}`);
+          lineas.push(`• ${normalizeBaseName(unit.base)} | ${unit.interno} (${unit.tipo}) — ${status.estado}: ${status.motivo}`);
         });
       }
 
@@ -1772,6 +1925,7 @@
       const maxCols = Math.max(...rows.map(r => r.length), 0);
       const parsedUnits = [];
       const parsedNovedades = [];
+      const seenUnitKeys = new Set();
       const nowIso = getLocalDateTimeInputString(document.getElementById('panel-date')?.value || getLocalDateString(new Date()), new Date());
 
       const blockStarts = [];
@@ -1791,7 +1945,7 @@
 
       const activeBlocks = blockStarts.length > 0 ? blockStarts : [0];
       const currentBases = {};
-      activeBlocks.forEach(b => { currentBases[b] = 'Base General'; });
+      activeBlocks.forEach(b => { currentBases[b] = 'BASE GENERAL'; });
 
       rows.forEach((r, rIdx) => {
         activeBlocks.forEach((bCol, bIdx) => {
@@ -1802,10 +1956,15 @@
           const c4 = r[bCol + 4] || '';
           const c5 = r[bCol + 5] || '';
 
-          if (isStationHeaderCell(c0)) { currentBases[bCol] = c0; return; }
-          if (isStationHeaderCell(c1)) { currentBases[bCol] = c1; return; }
+          if (isStationHeaderCell(c0)) { currentBases[bCol] = normalizeBaseName(c0); return; }
+          if (isStationHeaderCell(c1)) { currentBases[bCol] = normalizeBaseName(c1); return; }
 
           if (looksLikeUnitCode(c1)) {
+            const normBase = normalizeBaseName(currentBases[bCol]);
+            const dedupKey = `${normBase}::${c1.replace(/\s+/g, ' ').trim().toUpperCase()}`;
+            if (seenUnitKeys.has(dedupKey)) return;
+            seenUnitKeys.add(dedupKey);
+
             const est = parseEstadoOperativo(c2);
             const extras = [c3, c4, c5].filter(Boolean).join(' | ');
             const tempId = 'U-IMP-' + Date.now() + '-' + rIdx + '-' + bIdx;
@@ -1814,7 +1973,7 @@
               interno: c1,
               patente: '',
               tipo: normalizeTipoUnidad(c0),
-              base: currentBases[bCol],
+              base: normBase,
               estadoBase: est
             });
             if (c2 && (est === 'Fuera de servicio' || est === 'En taller' || c2.toUpperCase().includes('A/P') || c2.toUpperCase().includes('AFECTADO') || extras)) {
@@ -1835,7 +1994,11 @@
           if (bCol === 0 && looksLikeUnitCode(c0) && !isIgnoredRowCell(c0)) {
             const hasExplicitBase = c3 && !['en servicio', 'reserva', 'fuera de servicio', 'f/s', 'en taller'].includes(c3.toLowerCase());
             const est = parseEstadoOperativo(hasExplicitBase ? c4 : (c3 || c2));
-            const baseVal = hasExplicitBase ? c3 : currentBases[0];
+            const baseVal = normalizeBaseName(hasExplicitBase ? c3 : currentBases[0]);
+            const dedupKey = `${baseVal}::${c0.replace(/\s+/g, ' ').trim().toUpperCase()}`;
+            if (seenUnitKeys.has(dedupKey)) return;
+            seenUnitKeys.add(dedupKey);
+
             const tipoVal = c2 && !['en servicio', 'reserva', 'fuera de servicio', 'f/s', 'en taller'].includes(c2.toLowerCase()) ? normalizeTipoUnidad(c2) : 'Unidad';
             const tempId = 'U-IMP-' + Date.now() + '-' + rIdx;
             parsedUnits.push({
@@ -1889,7 +2052,7 @@
             if (existing) {
               const prevEstado = existing.estadoBase;
               existing.tipo = p.tipo || existing.tipo;
-              existing.base = p.base || existing.base;
+              existing.base = normalizeBaseName(p.base || existing.base);
               if (p.patente) existing.patente = p.patente;
               existing.estadoBase = p.estadoBase;
               if (prevEstado !== p.estadoBase) {
@@ -1904,7 +2067,7 @@
                 });
               }
             } else {
-              units.push(p);
+              units.push({ ...p, base: normalizeBaseName(p.base) });
             }
           });
           parsedNovedades.forEach(n => {
