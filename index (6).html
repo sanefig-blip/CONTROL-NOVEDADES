@@ -1,0 +1,2461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tablero de Flota y Dependencias - Bomberos CABA</title>
+  <!-- SheetJS para importar y exportar Excel (.xlsx) directamente desde el navegador -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- docx.js para exportar a Word (.docx) sin instalar nada -->
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --card: #162032;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --ps: #16a34a;
+      --ps-bg: rgba(22, 163, 74, 0.16);
+      --res: #2563eb;
+      --res-bg: rgba(37, 99, 235, 0.16);
+      --ap: #d97706;
+      --ap-bg: rgba(217, 119, 6, 0.18);
+      --fs: #dc2626;
+      --fs-bg: rgba(220, 38, 38, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border-bottom: 2px solid var(--accent);
+      padding: 16px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      letter-spacing: 0.5px;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .brand small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, .btn-file {
+      background: #334155;
+      color: #fff;
+      border: 1px solid #475569;
+      padding: 8px 13px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    button:hover, .btn-file:hover {
+      background: #475569;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.success {
+      background: #15803d;
+      border-color: #16a34a;
+    }
+
+    button.success:hover {
+      background: #166534;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .filters input, .filters select {
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid #475569;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      min-width: 180px;
+    }
+
+    .filters input {
+      flex: 1;
+      max-width: 340px;
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .stat-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+
+    .stat-pill.ps { color: #4ade80; border-color: #166534; }
+    .stat-pill.res { color: #60a5fa; border-color: #1e40af; }
+    .stat-pill.ap { color: #fbbf24; border-color: #92400e; }
+    .stat-pill.fs { color: #f87171; border-color: #991b1b; }
+
+    main {
+      max-width: 1650px;
+      margin: 20px auto;
+      padding: 0 20px;
+    }
+
+    .grid-dependencias {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      gap: 16px;
+    }
+
+    .dep-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    }
+
+    .dep-header {
+      background: #0f172a;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dep-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .dep-orden {
+      background: #334155;
+      color: #cbd5e1;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .dep-title {
+      font-size: 0.93rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dep-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .badge-count {
+      background: #334155;
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .btn-mini {
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+
+    .unit-list {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+
+    .unit-row {
+      background: var(--card);
+      border: 1px solid #293548;
+      border-left: 4px solid #64748b;
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: 115px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.1s ease;
+    }
+
+    .unit-row:hover {
+      border-color: #475569;
+    }
+
+    .unit-row.estado-PS { border-left-color: var(--ps); background: linear-gradient(90deg, var(--ps-bg) 0%, var(--card) 35%); }
+    .unit-row.estado-RESERVA { border-left-color: var(--res); background: linear-gradient(90deg, var(--res-bg) 0%, var(--card) 35%); }
+    .unit-row.estado-AP { border-left-color: var(--ap); background: linear-gradient(90deg, var(--ap-bg) 0%, var(--card) 35%); }
+    .unit-row.estado-FS { border-left-color: var(--fs); background: linear-gradient(90deg, var(--fs-bg) 0%, var(--card) 35%); }
+
+    .unit-tipo {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      padding: 3px 6px;
+      border-radius: 4px;
+      background: #0f172a;
+      color: #e2e8f0;
+      text-align: center;
+      border: 1px solid #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tipo-AUTOBOMBA { color: #fca5a5; border-color: #7f1d1d; }
+    .tipo-CISTERNA { color: #93c5fd; border-color: #1e3a8a; }
+    .tipo-HIDROELEVADOR { color: #fcd34d; border-color: #78350f; }
+    .tipo-RANGER { color: #6ee7b7; border-color: #064e3b; }
+    .tipo-BERLINGO { color: #c4b5fd; border-color: #4c1d95; }
+
+    .unit-info {
+      min-width: 0;
+    }
+
+    .unit-interno {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #fff;
+      display: block;
+    }
+
+    .unit-detalle {
+      font-size: 0.76rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+    }
+
+    .unit-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-select {
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid #475569;
+      border-radius: 4px;
+      padding: 3px 5px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-icon {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      padding: 3px 5px;
+      font-size: 0.85rem;
+    }
+
+    .btn-icon:hover {
+      color: #fff;
+      background: #334155;
+    }
+
+    .empty-msg {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+      padding: 14px 8px;
+      font-style: italic;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 460px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+
+    .modal h2 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid #475569;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .grid-dependencias { grid-template-columns: 1fr; }
+      .unit-row { grid-template-columns: 95px 1fr auto; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <div class="brand-badge">O.C.O.B.</div>
+      <div>
+        <h1>Tablero de Unidades por Dependencia</h1>
+        <small>Orden Oficial de Estaciones/Destacamentos • Jerarquía: Autobomba → Cisterna → Hidroelevador → Ranger → Berlingo → Demás</small>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="primary" onclick="abrirModalNueva()">+ Agregar Unidad</button>
+      <label class="btn-file">
+        📂 Cargar Excel TOTALES
+        <input type="file" id="inputExcel" accept=".xlsx,.xls" onchange="importarExcel(event)" />
+      </label>
+      <button class="success" onclick="exportarWord()">📄 Exportar Word</button>
+      <button onclick="copiarResumen()">📋 Copiar Resumen</button>
+      <button onclick="restaurarBase()" title="Volver a los datos precargados de TOTALES">↺ Restaurar Base</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="filters">
+      <input type="text" id="filtroTexto" placeholder="Buscar dependencia, interno (ej: IV-2643), tipo o encargado..." oninput="renderizar()" />
+      <select id="filtroEstado" onchange="renderizar()">
+        <option value="TODOS">Todos los estados</option>
+        <option value="P/S">En Servicio (P/S)</option>
+        <option value="RESERVA">Reserva</option>
+        <option value="A/P">A Préstamo / Afectado (A/P)</option>
+        <option value="F/S">Fuera de Servicio (F/S)</option>
+      </select>
+      <select id="filtroTipo" onchange="renderizar()">
+        <option value="TODOS">Todos los tipos</option>
+        <option value="AUTOBOMBA">Autobomba</option>
+        <option value="CISTERNA">Cisterna</option>
+        <option value="HIDROELEVADOR">Hidroelevador</option>
+        <option value="RANGER">Ranger</option>
+        <option value="BERLINGO">Berlingo</option>
+        <option value="DEMAS">Demás Unidades</option>
+      </select>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;color:#cbd5e1;cursor:pointer;">
+        <input type="checkbox" id="mostrarVacias" checked onchange="renderizar()" />
+        Mostrar dependencias sin móviles
+      </label>
+    </div>
+
+    <div class="stats-bar" id="statsBar"></div>
+  </div>
+</header>
+
+<main>
+  <div class="grid-dependencias" id="gridDependencias"></div>
+</main>
+
+<!-- Modal Agregar / Editar Unidad -->
+<div class="modal-backdrop" id="modalUnidad">
+  <div class="modal">
+    <h2 id="modalTitulo">Agregar Unidad</h2>
+    <input type="hidden" id="editId" />
+
+    <div class="form-group">
+      <label>Dependencia</label>
+      <select id="formDependencia"></select>
+    </div>
+
+    <div class="form-group">
+      <label>Tipo de Unidad (Orden Jerárquico)</label>
+      <select id="formTipoSelect" onchange="toggleOtroTipo()">
+        <option value="AUTOBOMBA">1. AUTOBOMBA</option>
+        <option value="CISTERNA">2. CISTERNA</option>
+        <option value="HIDROELEVADOR">3. HIDROELEVADOR</option>
+        <option value="RANGER">4. RANGER</option>
+        <option value="BERLINGO">5. BERLINGO</option>
+        <option value="OTRO">6. OTRO (Zonda, U. Liviana, Rescate, U.A.R., etc.)</option>
+      </select>
+    </div>
+
+    <div class="form-group" id="grupoOtroTipo" style="display:none;">
+      <label>Especificar Tipo</label>
+      <input type="text" id="formTipoCustom" placeholder="Ej: ZONDA, U.A.R., RESCATE, T. ILUMINACIÓN..." />
+    </div>
+
+    <div class="form-group">
+      <label>Interno / Móvil</label>
+      <input type="text" id="formInterno" placeholder="Ej: IV-2643, MB-2672, FR-2118..." />
+    </div>
+
+    <div class="form-group">
+      <label>Estado</label>
+      <select id="formEstado">
+        <option value="P/S">P/S (En Servicio)</option>
+        <option value="RESERVA">RESERVA</option>
+        <option value="A/P">A/P (A Préstamo / Afectado)</option>
+        <option value="F/S">F/S (Fuera de Servicio)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>A Cargo / Destino / Observación</label>
+      <input type="text" id="formDetalle" placeholder="Ej: A/C: TENIENTE ROMEO / F/S TALLER ANDRES..." />
+    </div>
+
+    <div class="modal-footer">
+      <button onclick="cerrarModal()">Cancelar</button>
+      <button class="primary" onclick="guardarUnidad()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. ORDEN OFICIAL DE DEPENDENCIAS (SEGÚN PDF Y PLANILLA TOTALES)
+// ============================================================================
+const ORDEN_DEPENDENCIAS = [
+  "ESTACIÓN I \"PUERTO MADERO\"",
+  "ESTACIÓN II \"PATRICIOS\"",
+  "DESTACAMENTO \"POMPEYA\"",
+  "ESTACIÓN III \"BARRACAS\"",
+  "DESTACAMENTO \"BOCA\"",
+  "ESTACIÓN IV \"RECOLETA\"",
+  "DESTACAMENTO \"MISERERE\"",
+  "DESTACAMENTO \"RETIRO\"",
+  "ESTACIÓN V \"CMTE. GRAL. A. VÁZQUEZ\"",
+  "DESTACAMENTO \"URQUIZA\"",
+  "DESTACAMENTO \"SAAVEDRA\"",
+  "ESTACIÓN VI \"CRIO. MY. MC FIRMAPAZ\"",
+  "DESTACAMENTO \"PALERMO\"",
+  "DESTACAMENTO \"CHACARITA\"",
+  "ESTACIÓN VII \"FLORES\"",
+  "ESTACIÓN VIII \"NUEVA CHICAGO\"",
+  "DESTACAMENTO \"VÉLEZ SARSFIELD\"",
+  "ESTACIÓN IX \"VERSAILLES\"",
+  "DESTACAMENTO \"DEVOTO\"",
+  "ESTACIÓN X \"LUGANO\"",
+  "ESTACIÓN XI \"ALBARIÑO\"",
+  "O.C.O.B.",
+  "COMPAÑÍA TÉCNICO PERICIAL",
+  "URIP CENTRO",
+  "URIP NORTE",
+  "DESTACAMENTO SISTEMA DE ASISTENCIA CRÍTICA",
+  "ESTACIÓN K9 BÚSQUEDA Y RESCATE",
+  "ESTACIÓN BRIGADA DE EMERGENCIAS ESPECIALES",
+  "DESTACAMENTO URQUIZA BRIGADA DE EMERGENCIAS ESPECIALES",
+  "DTO. G.E.R. 1 \"CABALLITO\"",
+  "DTO. G.E.R. 2 \"SAAVEDRA\"",
+  "DTO. G.E.R. 3 \"RIT\"",
+  "DTO. G.E.R. 4",
+  "DIV. B.E.FE.R.",
+  "DESTACAMENTO \"CABALLITO\"",
+  "OFICINA COORDINACIÓN Y CONTROL DE FLOTA",
+  "TRANSPORTE FORENSE"
+];
+
+// ============================================================================
+// 2. ORDEN JERÁRQUICO DE TIPOS DENTRO DE CADA DEPENDENCIA
+// ============================================================================
+const ORDEN_TIPOS = [
+  "AUTOBOMBA",
+  "CISTERNA",
+  "HIDROELEVADOR",
+  "RANGER",
+  "BERLINGO"
+];
+
+// ============================================================================
+// 3. DATOS INICIALES PRECARGADOS DESDE "TOTALES 14-11-2026.xlsx"
+// ============================================================================
+const DATOS_INICIALES = [
+  {
+    "id": "u_1",
+    "dependencia": "ESTACIÓN I \"PUERTO MADERO\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "IV-2638",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE AUCI (1128731210)"
+  },
+  {
+    "id": "u_2",
+    "dependencia": "ESTACIÓN I \"PUERTO MADERO\"",
+    "tipo": "ZONDA",
+    "interno": "FDZ 2665",
+    "estado": "P/S",
+    "detalle": "A/C: BRO SUPERIOR GOMEZ (110520990)"
+  },
+  {
+    "id": "u_3",
+    "dependencia": "ESTACIÓN I \"PUERTO MADERO\"",
+    "tipo": "U. LIVIANA",
+    "interno": "NISSAN-2164",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_4",
+    "dependencia": "ESTACIÓN I \"PUERTO MADERO\"",
+    "tipo": "CUATRICICLO",
+    "interno": "POLARIS-3237",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_5",
+    "dependencia": "ESTACIÓN I \"PUERTO MADERO\"",
+    "tipo": "CUATRICICLO",
+    "interno": "YAM-3981",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_6",
+    "dependencia": "ESTACIÓN I \"PUERTO MADERO\"",
+    "tipo": "BICICLETA",
+    "interno": "275",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_7",
+    "dependencia": "ESTACIÓN I \"PUERTO MADERO\"",
+    "tipo": "BICICLETA",
+    "interno": "276",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_8",
+    "dependencia": "ESTACIÓN I \"PUERTO MADERO\"",
+    "tipo": "BICICLETA",
+    "interno": "277",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_9",
+    "dependencia": "ESTACIÓN I \"PUERTO MADERO\"",
+    "tipo": "ZONDA",
+    "interno": "FDZ 2656",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_10",
+    "dependencia": "ESTACIÓN I \"PUERTO MADERO\"",
+    "tipo": "CUATRICICLO",
+    "interno": "POLARIS-6441",
+    "estado": "F/S",
+    "detalle": "F/S EN TALLER PARTICULAR"
+  },
+  {
+    "id": "u_11",
+    "dependencia": "ESTACIÓN I \"PUERTO MADERO\"",
+    "tipo": "CUATRICICLO",
+    "interno": "POLARIS-3236",
+    "estado": "F/S",
+    "detalle": "F/S EN ESTACION"
+  },
+  {
+    "id": "u_12",
+    "dependencia": "ESTACIÓN II \"PATRICIOS\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-2672",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE CANDIA (1140369578)"
+  },
+  {
+    "id": "u_13",
+    "dependencia": "ESTACIÓN II \"PATRICIOS\"",
+    "tipo": "HIDROELEVADOR",
+    "interno": "FORD-9052(H2)",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. CDO CORONEL (1171915233)"
+  },
+  {
+    "id": "u_14",
+    "dependencia": "ESTACIÓN II \"PATRICIOS\"",
+    "tipo": "CISTERNA",
+    "interno": "IV-9005",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTENIENTE COSSO (1171663838)"
+  },
+  {
+    "id": "u_15",
+    "dependencia": "ESTACIÓN II \"PATRICIOS\"",
+    "tipo": "RANGER",
+    "interno": "F.R. 2107",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. CALIFICADO LAVAGNINO (1171664230)"
+  },
+  {
+    "id": "u_16",
+    "dependencia": "ESTACIÓN II \"PATRICIOS\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "FDZ 2666",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_17",
+    "dependencia": "ESTACIÓN II \"PATRICIOS\"",
+    "tipo": "T. ILUMINACION",
+    "interno": "CATERPILLAR",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_18",
+    "dependencia": "ESTACIÓN II \"PATRICIOS\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "FORD-2656",
+    "estado": "A/P",
+    "detalle": "A/P EST. I"
+  },
+  {
+    "id": "u_19",
+    "dependencia": "ESTACIÓN II \"PATRICIOS\"",
+    "tipo": "BERLINGO",
+    "interno": "BER-1168",
+    "estado": "A/P",
+    "detalle": "A/P ZONA 1"
+  },
+  {
+    "id": "u_20",
+    "dependencia": "ESTACIÓN II \"PATRICIOS\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "FDZ 2668",
+    "estado": "F/S",
+    "detalle": "F/S TALLER ANDRES"
+  },
+  {
+    "id": "u_21",
+    "dependencia": "ESTACIÓN II \"PATRICIOS\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "IV-2640",
+    "estado": "F/S",
+    "detalle": "F/S  ESTACION X"
+  },
+  {
+    "id": "u_22",
+    "dependencia": "ESTACIÓN II \"PATRICIOS\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-2651",
+    "estado": "F/S",
+    "detalle": "F/S TALLER TOOLS"
+  },
+  {
+    "id": "u_23",
+    "dependencia": "DESTACAMENTO \"POMPEYA\"",
+    "tipo": "ZONDA",
+    "interno": "FDZ-2680",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTENIENTE UVA (1169263149)"
+  },
+  {
+    "id": "u_24",
+    "dependencia": "ESTACIÓN III \"BARRACAS\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "IV 2641",
+    "estado": "P/S",
+    "detalle": "A/C: CAPITAN PADILLA (1170738620)"
+  },
+  {
+    "id": "u_25",
+    "dependencia": "ESTACIÓN III \"BARRACAS\"",
+    "tipo": "CISTERNA",
+    "interno": "IV-9000",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTENIENTE PALADINI (1178562462)"
+  },
+  {
+    "id": "u_26",
+    "dependencia": "ESTACIÓN III \"BARRACAS\"",
+    "tipo": "RANGER",
+    "interno": "F.R.-2125",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. CALIFICADO CEÑAL (1133885739)"
+  },
+  {
+    "id": "u_27",
+    "dependencia": "ESTACIÓN III \"BARRACAS\"",
+    "tipo": "RANGER",
+    "interno": "FR-2119",
+    "estado": "P/S",
+    "detalle": "A/C: BRO.CALIFICADO REY (1153131312)"
+  },
+  {
+    "id": "u_28",
+    "dependencia": "ESTACIÓN III \"BARRACAS\"",
+    "tipo": "CUATRICICLO",
+    "interno": "YAM-3982",
+    "estado": "F/S",
+    "detalle": "F/S DEPENDENCIA"
+  },
+  {
+    "id": "u_29",
+    "dependencia": "DESTACAMENTO \"BOCA\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-2654",
+    "estado": "P/S",
+    "detalle": "A/C: TENEINTE ROCHA (1172304226)"
+  },
+  {
+    "id": "u_30",
+    "dependencia": "DESTACAMENTO \"BOCA\"",
+    "tipo": "T.ILUMINACION",
+    "interno": "ALLIGHT-4608",
+    "estado": "F/S",
+    "detalle": "F/S EN DEPENDENCIA"
+  },
+  {
+    "id": "u_31",
+    "dependencia": "ESTACIÓN X \"LUGANO\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-2675",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE CABANELAS (1149451622)"
+  },
+  {
+    "id": "u_32",
+    "dependencia": "ESTACIÓN X \"LUGANO\"",
+    "tipo": "CISTERNA",
+    "interno": "FC- 2659",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE GALLARDO (1168927036)"
+  },
+  {
+    "id": "u_33",
+    "dependencia": "ESTACIÓN X \"LUGANO\"",
+    "tipo": "RANGER",
+    "interno": "F.R. 2123",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. CALIFICADO ZANABRIA (1133895930)"
+  },
+  {
+    "id": "u_34",
+    "dependencia": "ESTACIÓN X \"LUGANO\"",
+    "tipo": "LOGISTICA",
+    "interno": "IV-170 P.M.A",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_35",
+    "dependencia": "ESTACIÓN X \"LUGANO\"",
+    "tipo": "BOTE",
+    "interno": "4751",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_36",
+    "dependencia": "ESTACIÓN X \"LUGANO\"",
+    "tipo": "CUATRICICLO",
+    "interno": "YAM-3986",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_37",
+    "dependencia": "ESTACIÓN X \"LUGANO\"",
+    "tipo": "CUATRICICLO",
+    "interno": "YAM-3985",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_38",
+    "dependencia": "ESTACIÓN X \"LUGANO\"",
+    "tipo": "ZONDA",
+    "interno": "FDZ 2668",
+    "estado": "A/P",
+    "detalle": "A/P ESTACION II"
+  },
+  {
+    "id": "u_39",
+    "dependencia": "ESTACIÓN X \"LUGANO\"",
+    "tipo": "T. ILUMINACION",
+    "interno": "ALLIGHT",
+    "estado": "F/S",
+    "detalle": "F/S EN DEPENDENCIA"
+  },
+  {
+    "id": "u_40",
+    "dependencia": "ESTACIÓN X \"LUGANO\"",
+    "tipo": "HIDROELEVADOR",
+    "interno": "M.B-9174",
+    "estado": "F/S",
+    "detalle": "F/S TALLER \"ANDRES\""
+  },
+  {
+    "id": "u_41",
+    "dependencia": "OFICINA COORDINACIÓN Y CONTROL DE FLOTA",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-2674",
+    "estado": "A/P",
+    "detalle": "A/PÉN ESTACION VIII"
+  },
+  {
+    "id": "u_42",
+    "dependencia": "OFICINA COORDINACIÓN Y CONTROL DE FLOTA",
+    "tipo": "AUTOBOMBA",
+    "interno": "M.B 2673",
+    "estado": "F/S",
+    "detalle": "F/S TALLER ANDRES"
+  },
+  {
+    "id": "u_43",
+    "dependencia": "OFICINA COORDINACIÓN Y CONTROL DE FLOTA",
+    "tipo": "AUTOBOMBA",
+    "interno": "M.B 2672",
+    "estado": "A/P",
+    "detalle": "A/P EN ESTACION II"
+  },
+  {
+    "id": "u_44",
+    "dependencia": "OFICINA COORDINACIÓN Y CONTROL DE FLOTA",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-2660",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_45",
+    "dependencia": "OFICINA COORDINACIÓN Y CONTROL DE FLOTA",
+    "tipo": "U. LIVIANA",
+    "interno": "1169",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_46",
+    "dependencia": "OFICINA COORDINACIÓN Y CONTROL DE FLOTA",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-346",
+    "estado": "F/S",
+    "detalle": "F/S TALLER ANDRES"
+  },
+  {
+    "id": "u_47",
+    "dependencia": "ESTACIÓN IV \"RECOLETA\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "IV-2642",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE MIRANDA (1136889766)"
+  },
+  {
+    "id": "u_48",
+    "dependencia": "ESTACIÓN IV \"RECOLETA\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "AGRALE-8371",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTENIENTE TOMASI (1133895735)"
+  },
+  {
+    "id": "u_49",
+    "dependencia": "ESTACIÓN IV \"RECOLETA\"",
+    "tipo": "CISTERNA",
+    "interno": "F.C 2669",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. SUPERIOR SANCHEZ (1151475109)"
+  },
+  {
+    "id": "u_50",
+    "dependencia": "ESTACIÓN IV \"RECOLETA\"",
+    "tipo": "RANGER",
+    "interno": "F.R. 2126",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. CALIFICADO LEGORI (1130248380)"
+  },
+  {
+    "id": "u_51",
+    "dependencia": "ESTACIÓN IV \"RECOLETA\"",
+    "tipo": "BOTE SEM.",
+    "interno": "HIFEI S/N°",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_52",
+    "dependencia": "ESTACIÓN IV \"RECOLETA\"",
+    "tipo": "CUATRICICLO",
+    "interno": "YAM-3983",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_53",
+    "dependencia": "ESTACIÓN IV \"RECOLETA\"",
+    "tipo": "CAMIONETA",
+    "interno": "CB 1166",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_54",
+    "dependencia": "ESTACIÓN IV \"RECOLETA\"",
+    "tipo": "T.ILUMINACION",
+    "interno": "CATERPILLAR",
+    "estado": "A/P",
+    "detalle": "A/P SUBSECRETARIA DE MDJYS"
+  },
+  {
+    "id": "u_55",
+    "dependencia": "DESTACAMENTO \"MISERERE\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "IV-2635",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE SOMMA (1133845893)"
+  },
+  {
+    "id": "u_56",
+    "dependencia": "DESTACAMENTO \"RETIRO\"",
+    "tipo": "ZONDA",
+    "interno": "ZFD-2658",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE VELAZQUEZ (1133845893)"
+  },
+  {
+    "id": "u_57",
+    "dependencia": "ESTACIÓN V \"CMTE. GRAL. A. VÁZQUEZ\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "IV-2636",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE DE SIO (1138864199)"
+  },
+  {
+    "id": "u_58",
+    "dependencia": "ESTACIÓN V \"CMTE. GRAL. A. VÁZQUEZ\"",
+    "tipo": "CISTERNA",
+    "interno": "FC-2667",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE GUERRERO (1153876222)"
+  },
+  {
+    "id": "u_59",
+    "dependencia": "ESTACIÓN V \"CMTE. GRAL. A. VÁZQUEZ\"",
+    "tipo": "RANGER",
+    "interno": "FR-2110",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. CALIF RIQUELME (1153232490)"
+  },
+  {
+    "id": "u_60",
+    "dependencia": "ESTACIÓN V \"CMTE. GRAL. A. VÁZQUEZ\"",
+    "tipo": "RANGER",
+    "interno": "FR-2106",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_61",
+    "dependencia": "ESTACIÓN V \"CMTE. GRAL. A. VÁZQUEZ\"",
+    "tipo": "BERLINGO",
+    "interno": "BER-1161",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_62",
+    "dependencia": "ESTACIÓN V \"CMTE. GRAL. A. VÁZQUEZ\"",
+    "tipo": "T.ILUMINACION",
+    "interno": "ALLIGHT-96",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_63",
+    "dependencia": "ESTACIÓN V \"CMTE. GRAL. A. VÁZQUEZ\"",
+    "tipo": "GOMON INF. BIM",
+    "interno": "REMOLCABLE 4749",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_64",
+    "dependencia": "ESTACIÓN V \"CMTE. GRAL. A. VÁZQUEZ\"",
+    "tipo": "GOMON HIFEO",
+    "interno": "REMOLC- 4752",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_65",
+    "dependencia": "ESTACIÓN V \"CMTE. GRAL. A. VÁZQUEZ\"",
+    "tipo": "MOTOR",
+    "interno": "MERCURY-4752",
+    "estado": "F/S",
+    "detalle": "F/S TALLER ANDRES"
+  },
+  {
+    "id": "u_66",
+    "dependencia": "ESTACIÓN V \"CMTE. GRAL. A. VÁZQUEZ\"",
+    "tipo": "MOTOR",
+    "interno": "MERCURY-4749",
+    "estado": "F/S",
+    "detalle": "F/S DEPENDENCIA"
+  },
+  {
+    "id": "u_67",
+    "dependencia": "DESTACAMENTO \"URQUIZA\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-2662",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE CARDAMA (1133887065)"
+  },
+  {
+    "id": "u_68",
+    "dependencia": "DESTACAMENTO \"URQUIZA\"",
+    "tipo": "GOMON BIM",
+    "interno": "REMOLC- 3067",
+    "estado": "F/S",
+    "detalle": "F/S FLOTA"
+  },
+  {
+    "id": "u_69",
+    "dependencia": "DESTACAMENTO \"SAAVEDRA\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-2653",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTENIENTE MONTI (1158518581)"
+  },
+  {
+    "id": "u_70",
+    "dependencia": "ESTACIÓN VI \"CRIO. MY. MC FIRMAPAZ\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "IV-2643",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE ROMEO (1170738811)"
+  },
+  {
+    "id": "u_71",
+    "dependencia": "ESTACIÓN VI \"CRIO. MY. MC FIRMAPAZ\"",
+    "tipo": "HIDROELEVADOR",
+    "interno": "FORD-9051",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTENIENTE DETOMASI (1172304214)"
+  },
+  {
+    "id": "u_72",
+    "dependencia": "ESTACIÓN VI \"CRIO. MY. MC FIRMAPAZ\"",
+    "tipo": "CISTERNA",
+    "interno": "IV-9004",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE BARROS (1172304228)"
+  },
+  {
+    "id": "u_73",
+    "dependencia": "ESTACIÓN VI \"CRIO. MY. MC FIRMAPAZ\"",
+    "tipo": "RANGER",
+    "interno": "FR-2118",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. CALIFICADO ZALAZAR (1134474984)"
+  },
+  {
+    "id": "u_74",
+    "dependencia": "ESTACIÓN VI \"CRIO. MY. MC FIRMAPAZ\"",
+    "tipo": "U.A.R.",
+    "interno": "J-2138",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. CALIFICADO MAUDET (1178456275)"
+  },
+  {
+    "id": "u_75",
+    "dependencia": "ESTACIÓN VI \"CRIO. MY. MC FIRMAPAZ\"",
+    "tipo": "BERLINGO",
+    "interno": "C.BER-1171",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_76",
+    "dependencia": "ESTACIÓN VI \"CRIO. MY. MC FIRMAPAZ\"",
+    "tipo": "USINA",
+    "interno": "FORD2681",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_77",
+    "dependencia": "ESTACIÓN VI \"CRIO. MY. MC FIRMAPAZ\"",
+    "tipo": "T.ILUMINACION",
+    "interno": "ALLIGHT",
+    "estado": "A/P",
+    "detalle": "A/P TECNOLOGIA INFORMATICA"
+  },
+  {
+    "id": "u_78",
+    "dependencia": "ESTACIÓN VI \"CRIO. MY. MC FIRMAPAZ\"",
+    "tipo": "ZONDA",
+    "interno": "FDZ 2666",
+    "estado": "A/P",
+    "detalle": "A/P ESTACION II PATRICIOS"
+  },
+  {
+    "id": "u_79",
+    "dependencia": "ESTACIÓN VI \"CRIO. MY. MC FIRMAPAZ\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB- 2677",
+    "estado": "F/S",
+    "detalle": "F/S EN TALLER ANDRES"
+  },
+  {
+    "id": "u_80",
+    "dependencia": "DESTACAMENTO \"PALERMO\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "IV-2637",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE MENENDEZ (1170738812)"
+  },
+  {
+    "id": "u_81",
+    "dependencia": "DESTACAMENTO \"CHACARITA\"",
+    "tipo": "ZONDA",
+    "interno": "FDZ-2657",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTENIENTE ROMERO (1170738808)"
+  },
+  {
+    "id": "u_82",
+    "dependencia": "TRANSPORTE FORENSE",
+    "tipo": "CAMIONETA",
+    "interno": "OAI-717/ 2633 (F2)",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_83",
+    "dependencia": "TRANSPORTE FORENSE",
+    "tipo": "CAMIONETA",
+    "interno": "OAI-716 / 2632 (F1)",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_84",
+    "dependencia": "TRANSPORTE FORENSE",
+    "tipo": "CAMIONETA",
+    "interno": "OSZ-875 / 930 (F8)",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE SUAREZ (1178456259)"
+  },
+  {
+    "id": "u_85",
+    "dependencia": "TRANSPORTE FORENSE",
+    "tipo": "CAMIONETA",
+    "interno": "OAI-718 / 2634 (F3)",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. SUPERIOIR GUTIERREZ (1168976081)"
+  },
+  {
+    "id": "u_86",
+    "dependencia": "TRANSPORTE FORENSE",
+    "tipo": "CAMIONETA",
+    "interno": "AA-639-AM / 1188 (CB)",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_87",
+    "dependencia": "TRANSPORTE FORENSE",
+    "tipo": "CAMIONETA",
+    "interno": "F100/  1321 (F5)",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE RODRIGUEZ (1136889332)"
+  },
+  {
+    "id": "u_88",
+    "dependencia": "ESTACIÓN VII \"FLORES\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "IV-2639",
+    "estado": "P/S",
+    "detalle": "A/C: CAPITAN SCHRENER (1172304003)"
+  },
+  {
+    "id": "u_89",
+    "dependencia": "ESTACIÓN VII \"FLORES\"",
+    "tipo": "CISTERNA",
+    "interno": "VW-9319",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE VACCARO (1172304004)"
+  },
+  {
+    "id": "u_90",
+    "dependencia": "ESTACIÓN VII \"FLORES\"",
+    "tipo": "U. LIVIANA",
+    "interno": "CORSA-1965",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. CALIFICADO AMICHETTI (1173467088)"
+  },
+  {
+    "id": "u_91",
+    "dependencia": "ESTACIÓN VII \"FLORES\"",
+    "tipo": "HIDROELEVADOR",
+    "interno": "MAN-2019(H7)",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE CARRIZO (1154975170)"
+  },
+  {
+    "id": "u_92",
+    "dependencia": "ESTACIÓN VII \"FLORES\"",
+    "tipo": "RANGER",
+    "interno": "FR-2121",
+    "estado": "A/P",
+    "detalle": "AFECTADO AL SERVICIO OBELISCO"
+  },
+  {
+    "id": "u_93",
+    "dependencia": "ESTACIÓN VII \"FLORES\"",
+    "tipo": "T.ILUMINACION",
+    "interno": "CAT-S/N°",
+    "estado": "A/P",
+    "detalle": "A/P EN SUBSECRETARIA DE MDJYS"
+  },
+  {
+    "id": "u_94",
+    "dependencia": "ESTACIÓN VIII \"NUEVA CHICAGO\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "IV-2645",
+    "estado": "P/S",
+    "detalle": "A/C: CAPITAN BLANCO (1131996475)"
+  },
+  {
+    "id": "u_95",
+    "dependencia": "ESTACIÓN VIII \"NUEVA CHICAGO\"",
+    "tipo": "MINUBUS",
+    "interno": "IV-2748",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_96",
+    "dependencia": "ESTACIÓN VIII \"NUEVA CHICAGO\"",
+    "tipo": "CISTERNA",
+    "interno": "FC-2670",
+    "estado": "A/P",
+    "detalle": "A/P ESTACION XI"
+  },
+  {
+    "id": "u_97",
+    "dependencia": "ESTACIÓN VIII \"NUEVA CHICAGO\"",
+    "tipo": "BERLINGO",
+    "interno": "BER-1184",
+    "estado": "A/P",
+    "detalle": "A/P ZONA I"
+  },
+  {
+    "id": "u_98",
+    "dependencia": "ESTACIÓN VIII \"NUEVA CHICAGO\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-9157",
+    "estado": "A/P",
+    "detalle": "A/P EN FLOTA"
+  },
+  {
+    "id": "u_99",
+    "dependencia": "ESTACIÓN VIII \"NUEVA CHICAGO\"",
+    "tipo": "U. LIVIANA",
+    "interno": "I- DAILY 2748",
+    "estado": "A/P",
+    "detalle": "A/P EN FLOTA"
+  },
+  {
+    "id": "u_100",
+    "dependencia": "ESTACIÓN VIII \"NUEVA CHICAGO\"",
+    "tipo": "RANGER",
+    "interno": "FR-2129",
+    "estado": "F/S",
+    "detalle": "F/S ESTACION"
+  },
+  {
+    "id": "u_101",
+    "dependencia": "ESTACIÓN VIII \"NUEVA CHICAGO\"",
+    "tipo": "T. ILUMINACION",
+    "interno": "ALLIGHT",
+    "estado": "F/S",
+    "detalle": "F/S TALLER TOOLS"
+  },
+  {
+    "id": "u_102",
+    "dependencia": "DESTACAMENTO \"VÉLEZ SARSFIELD\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-2674",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTENIENTE ROCHA (1123605947)"
+  },
+  {
+    "id": "u_103",
+    "dependencia": "DESTACAMENTO \"VÉLEZ SARSFIELD\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "M.B 347",
+    "estado": "F/S",
+    "detalle": "F/S TALLER ANDRES"
+  },
+  {
+    "id": "u_104",
+    "dependencia": "ESTACIÓN IX \"VERSAILLES\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "M.B 2673",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE ACEVEDO (1172304253)"
+  },
+  {
+    "id": "u_105",
+    "dependencia": "ESTACIÓN IX \"VERSAILLES\"",
+    "tipo": "CISTERNA",
+    "interno": "FC-2671",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTENIENTE SIMON (1172304231)"
+  },
+  {
+    "id": "u_106",
+    "dependencia": "ESTACIÓN IX \"VERSAILLES\"",
+    "tipo": "RANGER",
+    "interno": "FR-2122",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. CALIFICADO SOSA (1133895952)"
+  },
+  {
+    "id": "u_107",
+    "dependencia": "ESTACIÓN IX \"VERSAILLES\"",
+    "tipo": "BERLINGO",
+    "interno": "BER-1212",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. CALIFICADO CATELANI (1151174946)"
+  },
+  {
+    "id": "u_108",
+    "dependencia": "ESTACIÓN IX \"VERSAILLES\"",
+    "tipo": "BOTE SEM.",
+    "interno": "HIFEI-450495",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_109",
+    "dependencia": "ESTACIÓN IX \"VERSAILLES\"",
+    "tipo": "T.ILUMINACION",
+    "interno": "NIGHTSHIFTER",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_110",
+    "dependencia": "ESTACIÓN IX \"VERSAILLES\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "M.B 2676",
+    "estado": "F/S",
+    "detalle": "F/S TALLER ANDRES"
+  },
+  {
+    "id": "u_111",
+    "dependencia": "ESTACIÓN IX \"VERSAILLES\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "PIERCE- 9204",
+    "estado": "F/S",
+    "detalle": "F/S EN TALLER"
+  },
+  {
+    "id": "u_112",
+    "dependencia": "DESTACAMENTO \"DEVOTO\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "IV-2745",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTENIENTE ROMERO (1170738707)"
+  },
+  {
+    "id": "u_113",
+    "dependencia": "DESTACAMENTO \"DEVOTO\"",
+    "tipo": "RANGER",
+    "interno": "FR- 2105",
+    "estado": "P/S",
+    "detalle": "A/C: BOMBERO SUPERIOR PEREZ (1123411499)"
+  },
+  {
+    "id": "u_114",
+    "dependencia": "ESTACIÓN XI \"ALBARIÑO\"",
+    "tipo": "CISTERNA",
+    "interno": "FC-2670",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE SOSA (1131971411)"
+  },
+  {
+    "id": "u_115",
+    "dependencia": "ESTACIÓN XI \"ALBARIÑO\"",
+    "tipo": "ZONDA",
+    "interno": "FDZ-2656",
+    "estado": "A/P",
+    "detalle": "A/P ESTACION II"
+  },
+  {
+    "id": "u_116",
+    "dependencia": "ESTACIÓN XI \"ALBARIÑO\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-9173",
+    "estado": "F/S",
+    "detalle": "F/S EN TALLER"
+  },
+  {
+    "id": "u_117",
+    "dependencia": "ESTACIÓN XI \"ALBARIÑO\"",
+    "tipo": "T.ILUMINACION",
+    "interno": "ALLIGHT",
+    "estado": "F/S",
+    "detalle": "F/S EN DEPENDENCIA"
+  },
+  {
+    "id": "u_118",
+    "dependencia": "COMPAÑÍA TÉCNICO PERICIAL",
+    "tipo": "U. LIVIANA",
+    "interno": "C. JUMPER- 2139",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE RAMIREZ (08 A 20HS) (1133884510)"
+  },
+  {
+    "id": "u_119",
+    "dependencia": "COMPAÑÍA TÉCNICO PERICIAL",
+    "tipo": "RANGER",
+    "interno": "FR-2117",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_120",
+    "dependencia": "URIP CENTRO",
+    "tipo": "BERLINGO",
+    "interno": "C.BER - 2104",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_121",
+    "dependencia": "URIP NORTE",
+    "tipo": "RANGER",
+    "interno": "FR - 2131",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTENIENTE PISTOIA (1144190853)"
+  },
+  {
+    "id": "u_122",
+    "dependencia": "DESTACAMENTO \"CABALLITO\"",
+    "tipo": "AUTOBOMBA",
+    "interno": "IV-2644",
+    "estado": "P/S",
+    "detalle": "A/C: CAPITAN FERREIRO (1123027867)"
+  },
+  {
+    "id": "u_123",
+    "dependencia": "DESTACAMENTO \"CABALLITO\"",
+    "tipo": "RANGER",
+    "interno": "F.R 2132",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_124",
+    "dependencia": "DESTACAMENTO \"CABALLITO\"",
+    "tipo": "SEM. Y MOTOR",
+    "interno": "BIM CORINA - MOTOR MERCURY 40 HP 4595",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_125",
+    "dependencia": "DESTACAMENTO \"CABALLITO\"",
+    "tipo": "TOORE ILUMINACION",
+    "interno": "ALLIGHT",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_126",
+    "dependencia": "DESTACAMENTO \"CABALLITO\"",
+    "tipo": "MOTOR SIN EMBARCACION",
+    "interno": "MARINER 25HP 4725",
+    "estado": "A/P",
+    "detalle": "A/P DTO SAAVEDRA"
+  },
+  {
+    "id": "u_127",
+    "dependencia": "DESTACAMENTO \"CABALLITO\"",
+    "tipo": "BOLSA INFABLE",
+    "interno": "DESARMABLE S/N",
+    "estado": "A/P",
+    "detalle": "A/P DTO SAAVEDRA"
+  },
+  {
+    "id": "u_128",
+    "dependencia": "DESTACAMENTO \"CABALLITO\"",
+    "tipo": "SEM. Y MOTOR",
+    "interno": "HIGHFIELD - MOTOR TOHATSU 50 HP S/N°",
+    "estado": "P/S",
+    "detalle": "A/C: F/ EN DEPENDENCIA"
+  },
+  {
+    "id": "u_129",
+    "dependencia": "DESTACAMENTO \"CABALLITO\"",
+    "tipo": "SEM. Y MOTOR",
+    "interno": "BIM CORINA - MOTOR MERCURY 40 HP",
+    "estado": "F/S",
+    "detalle": "F/S EN DEPENDENCIA"
+  },
+  {
+    "id": "u_130",
+    "dependencia": "DESTACAMENTO \"CABALLITO\"",
+    "tipo": "MOTOR SIN EMBARCACION",
+    "interno": "SUSUKI 40HP 4605",
+    "estado": "F/S",
+    "detalle": "F/S DEPENDENCIA"
+  },
+  {
+    "id": "u_131",
+    "dependencia": "DESTACAMENTO \"CABALLITO\"",
+    "tipo": "MOTOR SIN EMBARCACION",
+    "interno": "MERCURY 40HP 4726",
+    "estado": "F/S",
+    "detalle": "F/S DEPENDENCIA"
+  },
+  {
+    "id": "u_132",
+    "dependencia": "DESTACAMENTO \"CABALLITO\"",
+    "tipo": "MOTOR SIN EMBARCACION",
+    "interno": "JOHSON 25HP 4479",
+    "estado": "F/S",
+    "detalle": "F/S DEPENDENCIA"
+  },
+  {
+    "id": "u_133",
+    "dependencia": "DESTACAMENTO \"SAAVEDRA\"",
+    "tipo": "RESCATE",
+    "interno": "IV-9351",
+    "estado": "P/S",
+    "detalle": "A/C: CAPITAN SUAREZ (1133865989)"
+  },
+  {
+    "id": "u_134",
+    "dependencia": "DESTACAMENTO \"SAAVEDRA\"",
+    "tipo": "RANGER",
+    "interno": "F. R.-2130",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_135",
+    "dependencia": "DESTACAMENTO \"SAAVEDRA\"",
+    "tipo": "SEMIRRIGIDO MOTOR 50HP",
+    "interno": "HIGH-FIELD TOHATSU",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_136",
+    "dependencia": "DESTACAMENTO \"SAAVEDRA\"",
+    "tipo": "TOORE ILUMINACION",
+    "interno": "ALLIGHT",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_137",
+    "dependencia": "DESTACAMENTO \"SAAVEDRA\"",
+    "tipo": "EMBARCACION",
+    "interno": "ARUAK 400 SUPER",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_138",
+    "dependencia": "DESTACAMENTO \"SAAVEDRA\"",
+    "tipo": "BERLINGO",
+    "interno": "NARUBER 9525",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_139",
+    "dependencia": "DESTACAMENTO \"SAAVEDRA\"",
+    "tipo": "BOLSA INFABLE",
+    "interno": "BIM S/N",
+    "estado": "A/P",
+    "detalle": "A/P GER III"
+  },
+  {
+    "id": "u_140",
+    "dependencia": "DESTACAMENTO \"SAAVEDRA\"",
+    "tipo": "MOTOR 40HP",
+    "interno": "MERCURY 4726",
+    "estado": "F/S",
+    "detalle": "F/S DTO CABALLITO"
+  },
+  {
+    "id": "u_141",
+    "dependencia": "DESTACAMENTO \"SAAVEDRA\"",
+    "tipo": "SEM. Y MOTOR",
+    "interno": "BIM CORINA - MOTOR MERCURY 40 HP 4595",
+    "estado": "F/S",
+    "detalle": "F/S EN DEPENDENCIA"
+  },
+  {
+    "id": "u_142",
+    "dependencia": "DESTACAMENTO \"SAAVEDRA\"",
+    "tipo": "MOTOR 40 HP",
+    "interno": "MERCURY 4596",
+    "estado": "F/S",
+    "detalle": "F/S EN DEPENDENCIA"
+  },
+  {
+    "id": "u_143",
+    "dependencia": "DESTACAMENTO \"SAAVEDRA\"",
+    "tipo": "BOLSA INFABLE",
+    "interno": "HI-FEI",
+    "estado": "F/S",
+    "detalle": "F/S EN DTO CABALLITO"
+  },
+  {
+    "id": "u_144",
+    "dependencia": "DTO. G.E.R. 3 RIT",
+    "tipo": "UNIDAD RESCATE",
+    "interno": "IV DAILY-2751",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE ATAMPI (1164747008)"
+  },
+  {
+    "id": "u_145",
+    "dependencia": "DTO. G.E.R. 3 RIT",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-2746",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_146",
+    "dependencia": "DTO. G.E.R. 4",
+    "tipo": "UNIDAD RESCATE",
+    "interno": "IV DAILY-2750",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE LAPROVITTA (1164741687)"
+  },
+  {
+    "id": "u_147",
+    "dependencia": "DIV. B.E.FE.R.",
+    "tipo": "AUTOBOMBA",
+    "interno": "IV-2639",
+    "estado": "P/S",
+    "detalle": "A/C: INSPECTOR DI MANGO"
+  },
+  {
+    "id": "u_148",
+    "dependencia": "DIV. B.E.FE.R.",
+    "tipo": "AUTOBOMBA",
+    "interno": "MB-2652",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_149",
+    "dependencia": "DIV. B.E.FE.R.",
+    "tipo": "U. LIVIANA",
+    "interno": "FORD-2655",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_150",
+    "dependencia": "DIV. B.E.FE.R.",
+    "tipo": "BOTE",
+    "interno": "MERCURY 4660",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_151",
+    "dependencia": "DIV. B.E.FE.R.",
+    "tipo": "TORNADO",
+    "interno": "HONDA 5184",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_152",
+    "dependencia": "DIV. B.E.FE.R.",
+    "tipo": "MOTOR",
+    "interno": "MERCURY 3102",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_153",
+    "dependencia": "DIV. B.E.FE.R.",
+    "tipo": "T.ILUMINACION",
+    "interno": "ALLIGHT 4661",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_154",
+    "dependencia": "DIV. B.E.FE.R.",
+    "tipo": "PARTNER",
+    "interno": "PEUGEOT-361",
+    "estado": "RESERVA",
+    "detalle": "RESERVA"
+  },
+  {
+    "id": "u_155",
+    "dependencia": "DIV. B.E.FE.R.",
+    "tipo": "CISTERNA",
+    "interno": "FORD-2664",
+    "estado": "F/S",
+    "detalle": "F/S EN DEPENDENCIA"
+  },
+  {
+    "id": "u_156",
+    "dependencia": "DIV. B.E.FE.R.",
+    "tipo": "RANGER",
+    "interno": "FD-7796",
+    "estado": "F/S",
+    "detalle": "F/S DEPENDENCIA"
+  },
+  {
+    "id": "u_157",
+    "dependencia": "DIV. B.E.FE.R.",
+    "tipo": "RANGER",
+    "interno": "F.R.-8356",
+    "estado": "F/S",
+    "detalle": "F/S DIV. AUTOMOTORES"
+  },
+  {
+    "id": "u_158",
+    "dependencia": "DESTACAMENTO SISTEMA DE ASISTENCIA CRÍTICA",
+    "tipo": "U. MEDICA",
+    "interno": "C.J 2149",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTTE. LEIDI (1158143230)"
+  },
+  {
+    "id": "u_159",
+    "dependencia": "DESTACAMENTO SISTEMA DE ASISTENCIA CRÍTICA",
+    "tipo": "U. LIVIANA",
+    "interno": "F. TRANSIT - 8353",
+    "estado": "RESERVA",
+    "detalle": "RESERVA EN EST. VIII"
+  },
+  {
+    "id": "u_160",
+    "dependencia": "DESTACAMENTO SISTEMA DE ASISTENCIA CRÍTICA",
+    "tipo": "U. LIVIANA",
+    "interno": "F. TRANSIT - 8354",
+    "estado": "RESERVA",
+    "detalle": "RESERVA EN EST. VIII"
+  },
+  {
+    "id": "u_161",
+    "dependencia": "ESTACIÓN K9 BÚSQUEDA Y RESCATE",
+    "tipo": "RANGER",
+    "interno": "F.R. 2114",
+    "estado": "P/S",
+    "detalle": "A/C: CAPITAN MEAOLO (1139217049)"
+  },
+  {
+    "id": "u_162",
+    "dependencia": "ESTACIÓN K9 BÚSQUEDA Y RESCATE",
+    "tipo": "BERLINGO",
+    "interno": "BER-1167 (KDH)",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. SUPERIOR DONOPAULO (1164044596)"
+  },
+  {
+    "id": "u_163",
+    "dependencia": "ESTACIÓN K9 BÚSQUEDA Y RESCATE",
+    "tipo": "RANGER",
+    "interno": "FR-2105",
+    "estado": "A/P",
+    "detalle": "A/P ESTACION 9"
+  },
+  {
+    "id": "u_164",
+    "dependencia": "ESTACIÓN BRIGADA DE EMERGENCIAS ESPECIALES",
+    "tipo": "CAMION",
+    "interno": "IV- 2747",
+    "estado": "P/S",
+    "detalle": "A/C: TENIENTE GONZALEZ (1131970802)"
+  },
+  {
+    "id": "u_165",
+    "dependencia": "ESTACIÓN BRIGADA DE EMERGENCIAS ESPECIALES",
+    "tipo": "CAMIONETA",
+    "interno": "C.JUMP- 2152",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTENIENTE CINGOLANI (1133887983)"
+  },
+  {
+    "id": "u_166",
+    "dependencia": "ESTACIÓN BRIGADA DE EMERGENCIAS ESPECIALES",
+    "tipo": "RANGER",
+    "interno": "FR-2109",
+    "estado": "P/S",
+    "detalle": "A/C: BRO. CALIFICADO PISCITELLI (1133896372)"
+  },
+  {
+    "id": "u_167",
+    "dependencia": "DESTACAMENTO URQUIZA BRIGADA DE EMERGENCIAS ESPECIALES",
+    "tipo": "CAMIONETA",
+    "interno": "C.JUMP. 1170",
+    "estado": "P/S",
+    "detalle": "A/C: SUBTENIENTE RAMIREZ (1122424117)"
+  }
+];
+
+const STORAGE_KEY = "tablero_flota_caba_v1";
+let unidades = [];
+
+// ============================================================================
+// NORMALIZACIÓN Y ORDENAMIENTO
+// ============================================================================
+function normalizarTexto(str = "") {
+  return String(str)
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^A-Za-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toUpperCase();
+}
+
+function mapearDependenciaCanonica(rawDep = "") {
+  const n = normalizarTexto(rawDep);
+  if (!n) return 'SIN DEPENDENCIA';
+  if (n.includes("GER 1")) return 'DTO. G.E.R. 1 "CABALLITO"';
+  if (n.includes("GER 2")) return 'DTO. G.E.R. 2 "SAAVEDRA"';
+  if (n.includes("GER 3")) return 'DTO. G.E.R. 3 "RIT"';
+  if (n.includes("GER 4")) return 'DTO. G.E.R. 4';
+  if (n.includes("CABALLITO")) return 'DESTACAMENTO "CABALLITO"';
+  if (n.includes("URQUIZA") && n.includes("BRIGADA")) return 'DESTACAMENTO URQUIZA BRIGADA DE EMERGENCIAS ESPECIALES';
+  if (n.includes("BRIGADA")) return 'ESTACIÓN BRIGADA DE EMERGENCIAS ESPECIALES';
+  if (n.includes("SISTEMA DE ASISTENCIA")) return 'DESTACAMENTO SISTEMA DE ASISTENCIA CRÍTICA';
+  if (n.includes("K9")) return 'ESTACIÓN K9 BÚSQUEDA Y RESCATE';
+  if (n.includes("BEFER")) return 'DIV. B.E.FE.R.';
+  if (n.includes("OCOB")) return 'O.C.O.B.';
+  if (n.includes("PERICIAL")) return 'COMPAÑÍA TÉCNICO PERICIAL';
+  if (n.includes("URIP CENTRO")) return 'URIP CENTRO';
+  if (n.includes("URIP NORTE")) return 'URIP NORTE';
+  if (n.includes("FLOTA")) return 'OFICINA COORDINACIÓN Y CONTROL DE FLOTA';
+  if (n.includes("FORENSE")) return 'TRANSPORTE FORENSE';
+  if (n.includes("PUERTO MADERO") || n.startsWith("ESTACION I ")) return 'ESTACIÓN I "PUERTO MADERO"';
+  if (n.includes("PATRICIOS") || n.startsWith("ESTACION II ")) return 'ESTACIÓN II "PATRICIOS"';
+  if (n.includes("POMPEYA")) return 'DESTACAMENTO "POMPEYA"';
+  if (n.includes("BARRACAS") || n.startsWith("ESTACION III ")) return 'ESTACIÓN III "BARRACAS"';
+  if (n.includes("BOCA")) return 'DESTACAMENTO "BOCA"';
+  if (n.includes("RECOLETA") || n.startsWith("ESTACION IV ")) return 'ESTACIÓN IV "RECOLETA"';
+  if (n.includes("MISERERE")) return 'DESTACAMENTO "MISERERE"';
+  if (n.includes("RETIRO")) return 'DESTACAMENTO "RETIRO"';
+  if (n.includes("VAZQUEZ") || n.startsWith("ESTACION V ")) return 'ESTACIÓN V "CMTE. GRAL. A. VÁZQUEZ"';
+  if (n.includes("URQUIZA")) return 'DESTACAMENTO "URQUIZA"';
+  if (n.includes("SAAVEDRA")) return 'DESTACAMENTO "SAAVEDRA"';
+  if (n.includes("FIRMA PAZ") || n.includes("FIRMAPAZ") || n.startsWith("ESTACION VI ")) return 'ESTACIÓN VI "CRIO. MY. MC FIRMAPAZ"';
+  if (n.includes("PALERMO")) return 'DESTACAMENTO "PALERMO"';
+  if (n.includes("CHACARITA")) return 'DESTACAMENTO "CHACARITA"';
+  if (n.includes("FLORES") || n.startsWith("ESTACION VII ")) return 'ESTACIÓN VII "FLORES"';
+  if (n.includes("NUEVA CHICAGO") || n.startsWith("ESTACION VIII ")) return 'ESTACIÓN VIII "NUEVA CHICAGO"';
+  if (n.includes("VELEZ")) return 'DESTACAMENTO "VÉLEZ SARSFIELD"';
+  if (n.includes("VERSAILLES") || n.startsWith("ESTACION IX ")) return 'ESTACIÓN IX "VERSAILLES"';
+  if (n.includes("DEVOTO")) return 'DESTACAMENTO "DEVOTO"';
+  if (n.includes("LUGANO") || n.startsWith("ESTACION X ")) return 'ESTACIÓN X "LUGANO"';
+  if (n.includes("ALBARINO") || n.startsWith("ESTACION XI ")) return 'ESTACIÓN XI "ALBARIÑO"';
+  return rawDep.trim().toUpperCase();
+}
+
+function normalizarTipoUnidad(tipoRaw = "", internoRaw = "") {
+  const t = normalizarTexto(tipoRaw);
+  const i = normalizarTexto(internoRaw);
+  if (t.includes("AUTOBOMBA")) return "AUTOBOMBA";
+  if (t.includes("CISTERNA")) return "CISTERNA";
+  if (t.includes("HID")) return "HIDROELEVADOR";
+  if (t.includes("RANGER") || i.startsWith("F R") || i.startsWith("FR ") || i.startsWith("FR-")) return "RANGER";
+  if (t.includes("BERLINGO") || i.startsWith("BER") || i.startsWith("C BER")) return "BERLINGO";
+  return String(tipoRaw || "OTRO").trim().toUpperCase();
+}
+
+function obtenerPesoTipo(tipoRaw = "") {
+  const t = normalizarTexto(tipoRaw);
+  const idx = ORDEN_TIPOS.findIndex(item => t.includes(item));
+  return idx !== -1 ? idx : ORDEN_TIPOS.length;
+}
+
+function obtenerIndiceDependencia(depCanonica) {
+  const idx = ORDEN_DEPENDENCIAS.indexOf(depCanonica);
+  return idx !== -1 ? idx : ORDEN_DEPENDENCIAS.length;
+}
+
+// ============================================================================
+// PERSISTENCIA LOCAL
+// ============================================================================
+function cargarDatos() {
+  try {
+    const guardado = localStorage.getItem(STORAGE_KEY);
+    if (guardado) {
+      unidades = JSON.parse(guardado);
+    } else {
+      unidades = JSON.parse(JSON.stringify(DATOS_INICIALES));
+      guardarDatos();
+    }
+  } catch (e) {
+    unidades = JSON.parse(JSON.stringify(DATOS_INICIALES));
+  }
+}
+
+function guardarDatos() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(unidades));
+}
+
+function restaurarBase() {
+  if (!confirm("¿Restaurar los datos originales precargados de la planilla TOTALES? Se perderán los cambios locales.")) return;
+  unidades = JSON.parse(JSON.stringify(DATOS_INICIALES));
+  guardarDatos();
+  renderizar();
+}
+
+// ============================================================================
+// RENDERIZADO DEL TABLERO
+// ============================================================================
+function renderizar() {
+  const texto = normalizarTexto(document.getElementById("filtroTexto").value);
+  const estFiltro = document.getElementById("filtroEstado").value;
+  const tipoFiltro = document.getElementById("filtroTipo").value;
+  const mostrarVacias = document.getElementById("mostrarVacias").checked;
+
+  // Estadísticas globales
+  const totPS = unidades.filter(u => u.estado === "P/S").length;
+  const totRES = unidades.filter(u => u.estado === "RESERVA").length;
+  const totAP = unidades.filter(u => u.estado === "A/P").length;
+  const totFS = unidades.filter(u => u.estado === "F/S").length;
+
+  document.getElementById("statsBar").innerHTML = `
+    <span class="stat-pill">Total: ${unidades.length}</span>
+    <span class="stat-pill ps">P/S: ${totPS}</span>
+    <span class="stat-pill res">Reserva: ${totRES}</span>
+    <span class="stat-pill ap">A/P: ${totAP}</span>
+    <span class="stat-pill fs">F/S: ${totFS}</span>
+  `;
+
+  // Construir lista completa de dependencias manteniendo orden oficial
+  const todasDeps = new Set(ORDEN_DEPENDENCIAS);
+  unidades.forEach(u => todasDeps.add(mapearDependenciaCanonica(u.dependencia)));
+
+  const depsOrdenadas = Array.from(todasDeps).sort((a, b) => {
+    const ia = obtenerIndiceDependencia(a);
+    const ib = obtenerIndiceDependencia(b);
+    if (ia !== ib) return ia - ib;
+    return a.localeCompare(b, "es");
+  });
+
+  const grid = document.getElementById("gridDependencias");
+  grid.innerHTML = "";
+
+  depsOrdenadas.forEach((dep, idx) => {
+    const depNorm = normalizarTexto(dep);
+    const coincideNombreDep = texto && depNorm.includes(texto);
+
+    // Filtrar unidades de esta dependencia
+    let moviles = unidades.filter(u => mapearDependenciaCanonica(u.dependencia) === dep);
+
+    moviles = moviles.filter(u => {
+      if (estFiltro !== "TODOS" && u.estado !== estFiltro) return false;
+
+      const peso = obtenerPesoTipo(u.tipo);
+      if (tipoFiltro !== "TODOS") {
+        if (tipoFiltro === "DEMAS") {
+          if (peso < ORDEN_TIPOS.length) return false;
+        } else if (normalizarTipoUnidad(u.tipo, u.interno) !== tipoFiltro) {
+          return false;
+        }
+      }
+
+      if (texto && !coincideNombreDep) {
+        const blob = normalizarTexto(`${u.tipo} ${u.interno} ${u.detalle}`);
+        if (!blob.includes(texto)) return false;
+      }
+
+      return true;
+    });
+
+    // Si hay búsqueda activa por texto y no coincide ni la dependencia ni sus unidades, ocultar tarjeta
+    if (texto && !coincideNombreDep && moviles.length === 0) return;
+    if (!mostrarVacias && moviles.length === 0) return;
+
+    // Ordenar unidades dentro de la dependencia:
+    // AUTOBOMBA -> CISTERNA -> HIDROELEVADOR -> RANGER -> BERLINGO -> DEMÁS
+    moviles.sort((a, b) => {
+      const pa = obtenerPesoTipo(a.tipo);
+      const pb = obtenerPesoTipo(b.tipo);
+      if (pa !== pb) return pa - pb;
+      return String(a.interno || "").localeCompare(String(b.interno || ""), "es", { numeric: true });
+    });
+
+    const card = document.createElement("section");
+    card.className = "dep-card";
+
+    const rowsHTML = moviles.length
+      ? moviles.map(u => {
+          const tipoNorm = normalizarTipoUnidad(u.tipo, u.interno);
+          const estadoClass = "estado-" + u.estado.replace("/", "");
+          const tipoClass = ORDEN_TIPOS.includes(tipoNorm) ? `tipo-${tipoNorm}` : "";
+          return `
+            <div class="unit-row ${estadoClass}">
+              <span class="unit-tipo ${tipoClass}" title="${u.tipo}">${u.tipo}</span>
+              <div class="unit-info">
+                <span class="unit-interno">${u.interno || "S/N"}</span>
+                <span class="unit-detalle" title="${u.detalle || ""}">${u.detalle || "—"}</span>
+              </div>
+              <div class="unit-controls">
+                <select class="status-select" onchange="cambiarEstado('${u.id}', this.value)" title="Cambiar estado">
+                  <option value="P/S" ${u.estado === "P/S" ? "selected" : ""}>P/S</option>
+                  <option value="RESERVA" ${u.estado === "RESERVA" ? "selected" : ""}>RES</option>
+                  <option value="A/P" ${u.estado === "A/P" ? "selected" : ""}>A/P</option>
+                  <option value="F/S" ${u.estado === "F/S" ? "selected" : ""}>F/S</option>
+                </select>
+                <button class="btn-icon" onclick="abrirModalEditar('${u.id}')" title="Editar">✎</button>
+                <button class="btn-icon" onclick="eliminarUnidad('${u.id}')" title="Eliminar">✕</button>
+              </div>
+            </div>
+          `;
+        }).join("")
+      : `<div class="empty-msg">Sin unidades cargadas en esta dependencia</div>`;
+
+    card.innerHTML = `
+      <div class="dep-header">
+        <div class="dep-title-wrap">
+          <span class="dep-orden">#${idx + 1}</span>
+          <h2 class="dep-title" title="${dep}">${dep}</h2>
+        </div>
+        <div class="dep-actions">
+          <span class="badge-count">${moviles.length}</span>
+          <button class="btn-mini" onclick="abrirModalNueva('${dep.replace(/'/g, "\'")}')" title="Agregar móvil a esta dependencia">+</button>
+        </div>
+      </div>
+      <div class="unit-list">${rowsHTML}</div>
+    `;
+
+    grid.appendChild(card);
+  });
+}
+
+// ============================================================================
+// ACCIONES CRUD (AGREGAR, EDITAR, CAMBIAR ESTADO, ELIMINAR)
+// ============================================================================
+function poblarSelectDependencias(seleccionada = "") {
+  const sel = document.getElementById("formDependencia");
+  sel.innerHTML = ORDEN_DEPENDENCIAS.map(d =>
+    `<option value="${d.replace(/"/g, '&quot;')}" ${d === seleccionada ? "selected" : ""}>${d}</option>`
+  ).join("");
+}
+
+function toggleOtroTipo() {
+  const val = document.getElementById("formTipoSelect").value;
+  document.getElementById("grupoOtroTipo").style.display = val === "OTRO" ? "block" : "none";
+}
+
+function abrirModalNueva(depPreseleccionada = "") {
+  document.getElementById("modalTitulo").textContent = "Agregar Unidad";
+  document.getElementById("editId").value = "";
+  poblarSelectDependencias(depPreseleccionada || ORDEN_DEPENDENCIAS[0]);
+  document.getElementById("formTipoSelect").value = "AUTOBOMBA";
+  document.getElementById("formTipoCustom").value = "";
+  toggleOtroTipo();
+  document.getElementById("formInterno").value = "";
+  document.getElementById("formEstado").value = "P/S";
+  document.getElementById("formDetalle").value = "";
+  document.getElementById("modalUnidad").classList.add("open");
+}
+
+function abrirModalEditar(id) {
+  const u = unidades.find(x => x.id === id);
+  if (!u) return;
+  document.getElementById("modalTitulo").textContent = "Editar Unidad";
+  document.getElementById("editId").value = u.id;
+  poblarSelectDependencias(mapearDependenciaCanonica(u.dependencia));
+
+  const tipoNorm = normalizarTipoUnidad(u.tipo, u.interno);
+  if (ORDEN_TIPOS.includes(tipoNorm)) {
+    document.getElementById("formTipoSelect").value = tipoNorm;
+    document.getElementById("formTipoCustom").value = "";
+  } else {
+    document.getElementById("formTipoSelect").value = "OTRO";
+    document.getElementById("formTipoCustom").value = u.tipo;
+  }
+  toggleOtroTipo();
+
+  document.getElementById("formInterno").value = u.interno || "";
+  document.getElementById("formEstado").value = u.estado || "P/S";
+  document.getElementById("formDetalle").value = u.detalle || "";
+  document.getElementById("modalUnidad").classList.add("open");
+}
+
+function cerrarModal() {
+  document.getElementById("modalUnidad").classList.remove("open");
+}
+
+function guardarUnidad() {
+  const id = document.getElementById("editId").value;
+  const dependencia = document.getElementById("formDependencia").value;
+  const tipoSel = document.getElementById("formTipoSelect").value;
+  const tipoCustom = document.getElementById("formTipoCustom").value.trim().toUpperCase();
+  const tipo = tipoSel === "OTRO" ? (tipoCustom || "OTRO") : tipoSel;
+  const interno = document.getElementById("formInterno").value.trim().toUpperCase();
+  const estado = document.getElementById("formEstado").value;
+  const detalle = document.getElementById("formDetalle").value.trim();
+
+  if (!interno) {
+    alert("Ingresá el número de interno o identificación del móvil.");
+    return;
+  }
+
+  if (id) {
+    const idx = unidades.findIndex(x => x.id === id);
+    if (idx !== -1) {
+      unidades[idx] = { ...unidades[idx], dependencia, tipo, interno, estado, detalle };
+    }
+  } else {
+    unidades.push({
+      id: "u_" + Date.now(),
+      dependencia,
+      tipo,
+      interno,
+      estado,
+      detalle
+    });
+  }
+
+  guardarDatos();
+  cerrarModal();
+  renderizar();
+}
+
+function cambiarEstado(id, nuevoEstado) {
+  const u = unidades.find(x => x.id === id);
+  if (!u) return;
+  u.estado = nuevoEstado;
+  guardarDatos();
+  renderizar();
+}
+
+function eliminarUnidad(id) {
+  if (!confirm("¿Eliminar esta unidad del tablero?")) return;
+  unidades = unidades.filter(x => x.id !== id);
+  guardarDatos();
+  renderizar();
+}
+
+// ============================================================================
+// IMPORTAR EXCEL "TOTALES" DIRECTAMENTE EN EL NAVEGADOR
+// ============================================================================
+function clasificarEstadoExcel(estRaw = "") {
+  const u = normalizarTexto(estRaw);
+  if (u.startsWith("F S") || String(estRaw).toUpperCase().includes("F/S") || u.includes("TALLER") || u.includes("BAJA")) return "F/S";
+  if (u.startsWith("A P") || String(estRaw).toUpperCase().includes("A/P") || u.includes("AFECTADO")) return "A/P";
+  if (u.includes("RESERVA")) return "RESERVA";
+  return "P/S";
+}
+
+function importarExcel(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data, { type: "array" });
+    const sheetName = workbook.SheetNames.find(s => normalizarTexto(s).includes("TOTALES")) || workbook.SheetNames[0];
+    const sheet = workbook.Sheets[sheetName];
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+
+    const bloques = [
+      [1, 2, 3, 4],
+      [9, 10, 11, 12],
+      [18, 19, 20, 21],
+      [26, 27, 28, 29]
+    ];
+
+    const nuevas = [];
+    let contador = 1;
+
+    bloques.forEach(([cTipo, cInt, cEst, cPoc]) => {
+      let depActual = null;
+      rows.forEach(row => {
+        const sTipo = String(row[cTipo] || "").trim();
+        const sInt = String(row[cInt] || "").trim();
+        const sEst = String(row[cEst] || "").trim();
+        const sPoc = String(row[cPoc] || "").trim();
+
+        if (!sTipo && !sInt) return;
+        const up = sTipo.toUpperCase();
+        if (up.startsWith("GUARDIA") || up.startsWith("CONFECCION") || up.startsWith("JEFE ") || up.startsWith("DEPENDENCIA") || up.startsWith("DEPENDECIA") || up.startsWith("TOTAL") || up.includes("08:00")) {
+          if (up.startsWith("DEPENDENCIA") || up.startsWith("DEPENDECIA") || up.startsWith("TOTAL")) depActual = null;
+          return;
+        }
+
+        if (sPoc.toUpperCase().includes("POC") || (!sInt && !sEst && sTipo.length > 2)) {
+          depActual = mapearDependenciaCanonica(sTipo);
+          return;
+        }
+
+        if (depActual && sTipo) {
+          const estado = clasificarEstadoExcel(sEst);
+          const tipoNorm = normalizarTipoUnidad(sTipo, sInt);
+          const detalle = estado !== "P/S"
+            ? sEst
+            : (sEst ? `A/C: ${sEst}` : "EN SERVICIO") + (sPoc ? ` (${sPoc})` : "");
+
+          nuevas.push({
+            id: "imp_" + (contador++),
+            dependencia: depActual,
+            tipo: tipoNorm,
+            interno: sInt,
+            estado,
+            detalle: detalle.trim()
+          });
+        }
+      });
+    });
+
+    if (nuevas.length > 0) {
+      unidades = nuevas;
+      guardarDatos();
+      renderizar();
+      alert(`Se cargaron ${nuevas.length} unidades desde "${file.name}".`);
+    } else {
+      alert("No se pudieron detectar unidades en la hoja seleccionada.");
+    }
+    event.target.value = "";
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ============================================================================
+// COPIAR RESUMEN Y EXPORTAR A WORD (.DOCX)
+// ============================================================================
+function generarTextoResumen() {
+  const lineas = ["*ESTADO DE FLOTA POR DEPENDENCIA*", ""];
+  ORDEN_DEPENDENCIAS.forEach(dep => {
+    const moviles = unidades
+      .filter(u => mapearDependenciaCanonica(u.dependencia) === dep)
+      .sort((a, b) => {
+        const pa = obtenerPesoTipo(a.tipo);
+        const pb = obtenerPesoTipo(b.tipo);
+        if (pa !== pb) return pa - pb;
+        return String(a.interno || "").localeCompare(String(b.interno || ""), "es", { numeric: true });
+      });
+
+    if (moviles.length === 0) return;
+    lineas.push(`*${dep}*`);
+    moviles.forEach(m => {
+      lineas.push(`• ${m.tipo}: ${m.interno} [${m.estado}]${m.detalle ? " - " + m.detalle : ""}`);
+    });
+    lineas.push("");
+  });
+  return lineas.join("\n");
+}
+
+function copiarResumen() {
+  const txt = generarTextoResumen();
+  navigator.clipboard.writeText(txt).then(() => {
+    alert("Resumen ordenado copiado al portapapeles.");
+  });
+}
+
+async function exportarWord() {
+  if (!window.docx) {
+    alert("La librería Word aún está cargando. Intentá nuevamente en unos segundos.");
+    return;
+  }
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel } = window.docx;
+  const children = [
+    new Paragraph({
+      text: "TABLERO DE UNIDADES POR DEPENDENCIA",
+      heading: HeadingLevel.HEADING_1
+    })
+  ];
+
+  ORDEN_DEPENDENCIAS.forEach(dep => {
+    const moviles = unidades
+      .filter(u => mapearDependenciaCanonica(u.dependencia) === dep)
+      .sort((a, b) => {
+        const pa = obtenerPesoTipo(a.tipo);
+        const pb = obtenerPesoTipo(b.tipo);
+        if (pa !== pb) return pa - pb;
+        return String(a.interno || "").localeCompare(String(b.interno || ""), "es", { numeric: true });
+      });
+
+    if (moviles.length === 0) return;
+
+    children.push(new Paragraph({
+      children: [new TextRun({ text: dep, bold: true, size: 24 })],
+      spacing: { before: 240, after: 80 }
+    }));
+
+    moviles.forEach(m => {
+      children.push(new Paragraph({
+        children: [
+          new TextRun({ text: `${m.tipo} - ${m.interno} `, bold: true }),
+          new TextRun({ text: `[${m.estado}] ${m.detalle ? "(" + m.detalle + ")" : ""}` })
+        ],
+        bullet: { level: 0 }
+      }));
+    });
+  });
+
+  const doc = new Document({ sections: [{ children }] });
+  const blob = await Packer.toBlob(doc);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "Tablero_Unidades_Dependencias.docx";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Inicializar aplicación
+cargarDatos();
+renderizar();
+</script>
+</body>
+</html>
