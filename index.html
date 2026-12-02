@@ -5422,10 +5422,27 @@
     }, 350);
   });
 })();
-</script>
-</body>
-  <script>
+<script>
 (function () {
+  function safeToast(msg) {
+    if (typeof window.showToast === 'function') {
+      try { window.showToast(msg); } catch (e) {}
+    }
+  }
+
+  function safeSave(syncCloud) {
+    if (typeof window.saveData === 'function') {
+      try { window.saveData(syncCloud); } catch (e) {}
+    }
+  }
+
+  function safeNormBase(b) {
+    if (typeof window.normalizeBaseName === 'function') {
+      return window.normalizeBaseName(b);
+    }
+    return String(b || 'SIN BASE').trim().toUpperCase();
+  }
+
   window.normalizeTipoUnidad = function (rawTipo) {
     const t = String(rawTipo || '').trim().toUpperCase();
     if (!t) return 'Unidad';
@@ -5439,7 +5456,6 @@
     if (t.includes('ILUMINACION') || t.includes('ILUMINACIÓN')) return 'Torre de Iluminación';
     if (t.includes('BOTE') || t.includes('SEM.') || t.includes('SEMIRRIGIDO') || t.includes('SEMIRRÍGIDO') || t.includes('EMBARCACION') || t.includes('EMBARCACIÓN') || t.includes('GOMON') || t.includes('GOMÓN') || t.includes('BALSA') || t.includes('MOTOR')) return 'Embarcación / Motor';
     if (t.includes('CUATRICICLO') || t.includes('BICICLETA') || t.includes('TORNADO') || t.includes('MOTO')) return 'Moto / Cuatriciclo / Bici';
-    if (t.includes('USINA') || t.includes('ELECTROGENO') || t.includes('ELECTRÓGENO') || t.includes('LOGISTICA') || t.includes('LOGÍSTICA') || t.includes('CAMION') || t.includes('CAMIÓN') || t.includes('MINIBUS') || t.includes('MINIBÚS') || t.includes('MEDICA') || t.includes('MÉDICA') || t.includes('FORENSE')) return 'Apoyo / Logística';
     return 'Apoyo / Logística';
   };
 
@@ -5452,20 +5468,22 @@
   }
 
   window.deduplicateAndNormalizeUnits = function (silent = false) {
-    if (!Array.isArray(units)) return 0;
+    const list = Array.isArray(window.units) ? window.units : (typeof units !== 'undefined' && Array.isArray(units) ? units : null);
+    if (!Array.isArray(list) || list.length === 0) return 0;
+
     const seen = new Map();
     const idRedirect = new Map();
     const cleaned = [];
     let removed = 0;
 
-    units.forEach((u) => {
+    list.forEach((u) => {
       const cleanInterno = String(u.interno || '').replace(/\s+/g, ' ').trim();
       const key = canonicalUnitKey(cleanInterno) || u.id;
       const normUnit = {
         ...u,
         interno: cleanInterno,
-        tipo: normalizeTipoUnidad(u.tipo),
-        base: normalizeBaseName(u.base || 'SIN BASE')
+        tipo: window.normalizeTipoUnidad(u.tipo),
+        base: safeNormBase(u.base || 'SIN BASE')
       };
 
       if (seen.has(key)) {
@@ -5480,18 +5498,29 @@
       }
     });
 
-    if (idRedirect.size > 0 && Array.isArray(novedades)) {
-      novedades.forEach((n) => {
+    const novs = Array.isArray(window.novedades) ? window.novedades : (typeof novedades !== 'undefined' && Array.isArray(novedades) ? novedades : null);
+    if (idRedirect.size > 0 && Array.isArray(novs)) {
+      novs.forEach((n) => {
         if (idRedirect.has(n.unitId)) n.unitId = idRedirect.get(n.unitId);
       });
     }
 
-    units = cleaned;
-    if (!silent && removed > 0 && typeof showToast === 'function') {
-      showToast(`Se unificaron ${removed} unidad(es) duplicada(s) y se normalizaron los tipos.`);
+    window.units = cleaned;
+    try { if (typeof units !== 'undefined') units = cleaned; } catch (e) {}
+
+    if (!silent && removed > 0) {
+      safeToast(`Se unificaron ${removed} unidad(es) duplicada(s) y se normalizaron los tipos.`);
     }
     return removed;
   };
+
+  function refreshAllFlotaViews() {
+    ['populateUnitSelects', 'renderTableroVisual', 'renderTableroRapido', 'renderPanel', 'renderHistorial', 'renderUnidades', 'renderBuscador'].forEach((fn) => {
+      if (typeof window[fn] === 'function') {
+        try { window[fn](); } catch (e) {}
+      }
+    });
+  }
 
   window.handleSpreadsheetFileUpload = function (ev) {
     const file = ev.target && ev.target.files && ev.target.files[0];
@@ -5504,16 +5533,16 @@
       reader.onload = (e) => {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (typeof applyRemoteFlotaData === 'function') {
-            applyRemoteFlotaData(parsed);
+          if (typeof window.applyRemoteFlotaData === 'function') {
+            window.applyRemoteFlotaData(parsed);
           }
-          deduplicateAndNormalizeUnits(true);
-          saveData();
+          window.deduplicateAndNormalizeUnits(true);
+          safeSave(true);
           refreshAllFlotaViews();
-          showToast(`Respaldo "${file.name}" cargado automáticamente.`);
+          safeToast(`Respaldo "${file.name}" cargado automáticamente.`);
         } catch (err) {
           console.error(err);
-          showToast('El archivo JSON no tiene un formato válido');
+          safeToast('El archivo JSON no tiene un formato válido');
         }
       };
       reader.readAsText(file);
@@ -5522,7 +5551,7 @@
     }
 
     if (typeof XLSX === 'undefined') {
-      showToast('No cargó la librería XLSX; revisá la conexión a internet');
+      safeToast('No cargó la librería XLSX; revisá la conexión a internet');
       ev.target.value = '';
       return;
     }
@@ -5551,130 +5580,135 @@
         const targetEl = document.getElementById('import-target');
         if (targetEl) targetEl.value = 'unidades';
 
-        if (typeof processPastedImport === 'function') {
-          processPastedImport();
+        if (typeof window.processPastedImport === 'function') {
+          window.processPastedImport();
         }
-        deduplicateAndNormalizeUnits(true);
-        saveData();
+        window.deduplicateAndNormalizeUnits(true);
+        safeSave(true);
         refreshAllFlotaViews();
-        showToast(`Archivo "${file.name}" importado directo (${units.length} unidades activas).`);
+        const totalU = Array.isArray(window.units) ? window.units.length : 0;
+        safeToast(`Archivo "${file.name}" importado directo (${totalU} unidades activas).`);
       } catch (err) {
         console.error('Error leyendo planilla:', err);
-        showToast('No se pudo leer el archivo Excel/CSV');
+        safeToast('No se pudo leer el archivo Excel/CSV');
       }
     };
     reader.readAsArrayBuffer(file);
     ev.target.value = '';
   };
 
-  function refreshAllFlotaViews() {
-    if (typeof populateUnitSelects === 'function') populateUnitSelects();
-    if (typeof renderTableroVisual === 'function') renderTableroVisual();
-    if (typeof renderTableroRapido === 'function') renderTableroRapido();
-    if (typeof renderPanel === 'function') renderPanel();
-    if (typeof renderHistorial === 'function') renderHistorial();
-    if (typeof renderUnidades === 'function') renderUnidades();
-    if (typeof renderBuscador === 'function') renderBuscador();
-  }
-
   let draggedUnitId = null;
 
-  function moveOrReorderUnit(sourceUnitId, targetUnitId, targetBase) {
-    if (!sourceUnitId) return;
-    const srcIdx = units.findIndex((u) => u.id === sourceUnitId);
+  function moveSingleUnit(sourceUnitId, targetUnitId, targetBase) {
+    const list = Array.isArray(window.units) ? window.units : null;
+    if (!sourceUnitId || !Array.isArray(list)) return;
+
+    const srcIdx = list.findIndex((u) => u.id === sourceUnitId);
     if (srcIdx === -1) return;
 
-    const [movedUnit] = units.splice(srcIdx, 1);
-    const oldBase = normalizeBaseName(movedUnit.base);
-    let newBase = oldBase;
+    const [movedUnit] = list.splice(srcIdx, 1);
+    const oldBase = safeNormBase(movedUnit.base);
 
     if (targetUnitId && targetUnitId !== sourceUnitId) {
-      const dstIdx = units.findIndex((u) => u.id === targetUnitId);
+      const dstIdx = list.findIndex((u) => u.id === targetUnitId);
       if (dstIdx !== -1) {
-        newBase = normalizeBaseName(units[dstIdx].base);
-        movedUnit.base = newBase;
-        units.splice(dstIdx, 0, movedUnit);
+        movedUnit.base = safeNormBase(list[dstIdx].base);
+        list.splice(dstIdx, 0, movedUnit);
       } else {
-        units.push(movedUnit);
+        list.push(movedUnit);
       }
     } else if (targetBase) {
-      newBase = normalizeBaseName(targetBase);
-      movedUnit.base = newBase;
-      units.push(movedUnit);
+      movedUnit.base = safeNormBase(targetBase);
+      list.push(movedUnit);
     } else {
-      units.splice(srcIdx, 0, movedUnit);
+      list.splice(srcIdx, 0, movedUnit);
       return;
     }
 
-    saveData();
+    safeSave(true);
     refreshAllFlotaViews();
 
-    if (oldBase !== newBase && typeof showToast === 'function') {
-      showToast(`${movedUnit.interno} movida a ${newBase}`);
-    } else if (typeof showToast === 'function') {
-      showToast(`Orden actualizado: ${movedUnit.interno}`);
-    }
+    const newBase = safeNormBase(movedUnit.base);
+    safeToast(oldBase !== newBase ? `${movedUnit.interno} movida a ${newBase}` : `Orden actualizado: ${movedUnit.interno}`);
   }
 
-  function bindBoardDragAndDrop(containerId) {
+  function getSingleUnitCard(el) {
+    let cur = el.parentElement;
+    let best = el;
+    while (cur && cur.id !== 'tablero-estaciones-container' && cur.id !== 'tablero-rapido-grid') {
+      const countUnitsInside = cur.querySelectorAll('[onclick*="openNovedadModal"]').length;
+      if (countUnitsInside === 1) {
+        best = cur;
+      } else if (countUnitsInside > 1) {
+        break;
+      }
+      cur = cur.parentElement;
+    }
+    return best;
+  }
+
+  function bindSingleUnitDragAndDrop(containerId) {
     const root = document.getElementById(containerId);
     if (!root) return;
 
     const stationBoxes = root.querySelectorAll(':scope > div');
     stationBoxes.forEach((box) => {
-      const headerTitle = box.querySelector('h4, .bg-slate-900');
-      const rawStation = headerTitle ? headerTitle.textContent.trim() : '';
-      const stationName = rawStation ? normalizeBaseName(rawStation) : '';
+      const headerEl = box.querySelector('h4, .bg-slate-900');
+      const stationName = headerEl ? safeNormBase(headerEl.textContent.trim()) : '';
 
       if (stationName) {
-        box.dataset.dropBase = stationName;
         box.addEventListener('dragover', (e) => {
           e.preventDefault();
           box.classList.add('ring-2', 'ring-blue-500');
         });
-        box.addEventListener('dragleave', () => {
-          box.classList.remove('ring-2', 'ring-blue-500');
+        box.addEventListener('dragleave', (e) => {
+          if (!box.contains(e.relatedTarget)) {
+            box.classList.remove('ring-2', 'ring-blue-500');
+          }
         });
         box.addEventListener('drop', (e) => {
           e.preventDefault();
           e.stopPropagation();
           box.classList.remove('ring-2', 'ring-blue-500');
           const uid = e.dataTransfer.getData('text/plain') || draggedUnitId;
-          moveOrReorderUnit(uid, null, stationName);
+          moveSingleUnit(uid, null, stationName);
           draggedUnitId = null;
         });
       }
 
-      const unitEls = box.querySelectorAll('[onclick*="openNovedadModal"]');
-      unitEls.forEach((el) => {
-        const clickAttr = el.getAttribute('onclick') || '';
-        const match = clickAttr.match(/openNovedadModal\('([^']+)'\)/);
+      const unitTriggers = box.querySelectorAll('[onclick*="openNovedadModal"]');
+      unitTriggers.forEach((trigger) => {
+        const attr = trigger.getAttribute('onclick') || '';
+        const match = attr.match(/openNovedadModal\('([^']+)'\)/);
         if (!match) return;
         const unitId = match[1];
-        const card = el.closest('.rounded-xl') || el.parentElement || el;
+        const card = getSingleUnitCard(trigger);
 
         card.setAttribute('draggable', 'true');
         card.style.cursor = 'grab';
-        card.title = 'Arrastrá para mover o reordenar esta unidad';
 
         card.addEventListener('dragstart', (e) => {
+          e.stopPropagation();
           draggedUnitId = unitId;
           e.dataTransfer.effectAllowed = 'move';
           e.dataTransfer.setData('text/plain', unitId);
           card.classList.add('opacity-50');
         });
 
-        card.addEventListener('dragend', () => {
+        card.addEventListener('dragend', (e) => {
+          e.stopPropagation();
           card.classList.remove('opacity-50');
           draggedUnitId = null;
         });
 
         card.addEventListener('dragover', (e) => {
           e.preventDefault();
+          e.stopPropagation();
           card.classList.add('ring-2', 'ring-indigo-500');
         });
 
-        card.addEventListener('dragleave', () => {
+        card.addEventListener('dragleave', (e) => {
+          e.stopPropagation();
           card.classList.remove('ring-2', 'ring-indigo-500');
         });
 
@@ -5682,37 +5716,30 @@
           e.preventDefault();
           e.stopPropagation();
           card.classList.remove('ring-2', 'ring-indigo-500');
+          box.classList.remove('ring-2', 'ring-blue-500');
           const uid = e.dataTransfer.getData('text/plain') || draggedUnitId;
-          moveOrReorderUnit(uid, unitId, stationName);
+          moveSingleUnit(uid, unitId, stationName);
           draggedUnitId = null;
         });
       });
     });
   }
 
-  if (typeof renderTableroVisual === 'function') {
-    const _origRenderTV = renderTableroVisual;
+  if (typeof window.renderTableroVisual === 'function') {
+    const _tv = window.renderTableroVisual;
     window.renderTableroVisual = function () {
-      _origRenderTV.apply(this, arguments);
-      bindBoardDragAndDrop('tablero-estaciones-container');
+      _tv.apply(this, arguments);
+      bindSingleUnitDragAndDrop('tablero-estaciones-container');
     };
   }
 
-  if (typeof renderTableroRapido === 'function') {
-    const _origRenderTR = renderTableroRapido;
+  if (typeof window.renderTableroRapido === 'function') {
+    const _tr = window.renderTableroRapido;
     window.renderTableroRapido = function () {
-      _origRenderTR.apply(this, arguments);
-      bindBoardDragAndDrop('tablero-rapido-grid');
+      _tr.apply(this, arguments);
+      bindSingleUnitDragAndDrop('tablero-rapido-grid');
     };
   }
-
-  window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-      deduplicateAndNormalizeUnits(true);
-      saveData(false);
-      refreshAllFlotaViews();
-    }, 350);
-  });
 })();
 </script>
 </html>
