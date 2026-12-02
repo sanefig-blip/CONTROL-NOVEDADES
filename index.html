@@ -5113,7 +5113,316 @@
       updateLiveClock();
       setInterval(updateLiveClock, 1000);
     });
-  </script>
+ <script>
+(function () {
+  window.normalizeTipoUnidad = function (rawTipo) {
+    const t = String(rawTipo || '').trim().toUpperCase();
+    if (!t) return 'Unidad';
+    if (t.includes('AUTOBOMBA')) return 'Autobomba';
+    if (t.includes('CISTERNA')) return 'Cisterna';
+    if (t.includes('HID') || t.includes('HIDROELEVADOR')) return 'Hidroelevador';
+    if (t.includes('ZONDA')) return 'Unidad Zonda';
+    if (t.includes('LIVIANA') || t.includes('PARTNER') || t.includes('BERLINGO') || t.includes('UTILITARIO')) return 'Unidad Liviana';
+    if (t.includes('CAMIONETA') || t.includes('RANGER')) return 'Camioneta';
+    if (t.includes('RESCATE') || t.includes('U.A.R') || t.includes('UAR')) return 'Unidad de Rescate';
+    if (t.includes('ILUMINACION') || t.includes('ILUMINACIÓN')) return 'Torre de Iluminación';
+    if (t.includes('BOTE') || t.includes('SEM.') || t.includes('SEMIRRIGIDO') || t.includes('SEMIRRÍGIDO') || t.includes('EMBARCACION') || t.includes('EMBARCACIÓN') || t.includes('GOMON') || t.includes('GOMÓN') || t.includes('BALSA') || t.includes('MOTOR')) return 'Embarcación / Motor';
+    if (t.includes('CUATRICICLO') || t.includes('BICICLETA') || t.includes('TORNADO') || t.includes('MOTO')) return 'Moto / Cuatriciclo / Bici';
+    if (t.includes('USINA') || t.includes('ELECTROGENO') || t.includes('ELECTRÓGENO') || t.includes('LOGISTICA') || t.includes('LOGÍSTICA') || t.includes('CAMION') || t.includes('CAMIÓN') || t.includes('MINIBUS') || t.includes('MINIBÚS') || t.includes('MEDICA') || t.includes('MÉDICA') || t.includes('FORENSE')) return 'Apoyo / Logística';
+    return 'Apoyo / Logística';
+  };
+
+  function canonicalUnitKey(interno) {
+    return String(interno || '')
+      .toUpperCase()
+      .replace(/[.\-_/()]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  window.deduplicateAndNormalizeUnits = function (silent = false) {
+    if (!Array.isArray(units)) return 0;
+    const seen = new Map();
+    const idRedirect = new Map();
+    const cleaned = [];
+    let removed = 0;
+
+    units.forEach((u) => {
+      const cleanInterno = String(u.interno || '').replace(/\s+/g, ' ').trim();
+      const key = canonicalUnitKey(cleanInterno) || u.id;
+      const normUnit = {
+        ...u,
+        interno: cleanInterno,
+        tipo: normalizeTipoUnidad(u.tipo),
+        base: normalizeBaseName(u.base || 'SIN BASE')
+      };
+
+      if (seen.has(key)) {
+        const prev = seen.get(key);
+        if (!prev.patente && normUnit.patente) prev.patente = normUnit.patente;
+        if ((!prev.base || prev.base === 'SIN BASE') && normUnit.base !== 'SIN BASE') prev.base = normUnit.base;
+        idRedirect.set(normUnit.id, prev.id);
+        removed++;
+      } else {
+        seen.set(key, normUnit);
+        cleaned.push(normUnit);
+      }
+    });
+
+    if (idRedirect.size > 0 && Array.isArray(novedades)) {
+      novedades.forEach((n) => {
+        if (idRedirect.has(n.unitId)) n.unitId = idRedirect.get(n.unitId);
+      });
+    }
+
+    units = cleaned;
+    if (!silent && removed > 0 && typeof showToast === 'function') {
+      showToast(`Se unificaron ${removed} unidad(es) duplicada(s) y se normalizaron los tipos.`);
+    }
+    return removed;
+  };
+
+  window.handleSpreadsheetFileUpload = function (ev) {
+    const file = ev.target && ev.target.files && ev.target.files[0];
+    if (!file) return;
+
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+
+    if (ext === 'json') {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (typeof applyRemoteFlotaData === 'function') {
+            applyRemoteFlotaData(parsed);
+          }
+          deduplicateAndNormalizeUnits(true);
+          saveData();
+          refreshAllFlotaViews();
+          showToast(`Respaldo "${file.name}" cargado automáticamente.`);
+        } catch (err) {
+          console.error(err);
+          showToast('El archivo JSON no tiene un formato válido');
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+      return;
+    }
+
+    if (typeof XLSX === 'undefined') {
+      showToast('No cargó la librería XLSX; revisá la conexión a internet');
+      ev.target.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const allLines = [];
+
+        workbook.SheetNames.forEach((sheetName) => {
+          const up = sheetName.toUpperCase();
+          if (up.includes('ELECTROGENO') || up.includes('CARGA E.R.A')) return;
+          const sheet = workbook.Sheets[sheetName];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+          rows.forEach((r) => {
+            const line = r.map((cell) => String(cell ?? '').replace(/\r?\n/g, ' ').trim()).join('\t');
+            if (line.replace(/\t/g, '').trim()) allLines.push(line);
+          });
+        });
+
+        const ta = document.getElementById('import-raw-text');
+        if (ta) ta.value = allLines.join('\n');
+
+        const targetEl = document.getElementById('import-target');
+        if (targetEl) targetEl.value = 'unidades';
+
+        if (typeof processPastedImport === 'function') {
+          processPastedImport();
+        }
+        deduplicateAndNormalizeUnits(true);
+        saveData();
+        refreshAllFlotaViews();
+        showToast(`Archivo "${file.name}" importado directo (${units.length} unidades activas).`);
+      } catch (err) {
+        console.error('Error leyendo planilla:', err);
+        showToast('No se pudo leer el archivo Excel/CSV');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+    ev.target.value = '';
+  };
+
+  function refreshAllFlotaViews() {
+    if (typeof populateUnitSelects === 'function') populateUnitSelects();
+    if (typeof renderTableroVisual === 'function') renderTableroVisual();
+    if (typeof renderTableroRapido === 'function') renderTableroRapido();
+    if (typeof renderPanel === 'function') renderPanel();
+    if (typeof renderHistorial === 'function') renderHistorial();
+    if (typeof renderUnidades === 'function') renderUnidades();
+    if (typeof renderBuscador === 'function') renderBuscador();
+  }
+
+  let draggedUnitId = null;
+
+  function moveSingleUnit(sourceUnitId, targetUnitId, targetBase) {
+    if (!sourceUnitId) return;
+    const srcIdx = units.findIndex((u) => u.id === sourceUnitId);
+    if (srcIdx === -1) return;
+
+    const [movedUnit] = units.splice(srcIdx, 1);
+    const oldBase = typeof normalizeBaseName === 'function' ? normalizeBaseName(movedUnit.base) : movedUnit.base;
+
+    if (targetUnitId && targetUnitId !== sourceUnitId) {
+      const dstIdx = units.findIndex((u) => u.id === targetUnitId);
+      if (dstIdx !== -1) {
+        const dstBase = typeof normalizeBaseName === 'function' ? normalizeBaseName(units[dstIdx].base) : units[dstIdx].base;
+        movedUnit.base = dstBase;
+        units.splice(dstIdx, 0, movedUnit);
+      } else {
+        units.push(movedUnit);
+      }
+    } else if (targetBase) {
+      movedUnit.base = typeof normalizeBaseName === 'function' ? normalizeBaseName(targetBase) : targetBase;
+      units.push(movedUnit);
+    } else {
+      units.splice(srcIdx, 0, movedUnit);
+      return;
+    }
+
+    if (typeof saveData === 'function') saveData();
+    refreshAllFlotaViews();
+
+    const newBase = typeof normalizeBaseName === 'function' ? normalizeBaseName(movedUnit.base) : movedUnit.base;
+    if (typeof showToast === 'function') {
+      showToast(oldBase !== newBase ? `${movedUnit.interno} movida a ${newBase}` : `Orden actualizado: ${movedUnit.interno}`);
+    }
+  }
+
+  function getSingleUnitCard(el) {
+    let cur = el.parentElement;
+    let best = el;
+    while (cur && cur.id !== 'tablero-estaciones-container' && cur.id !== 'tablero-rapido-grid') {
+      const countUnitsInside = cur.querySelectorAll('[onclick*="openNovedadModal"]').length;
+      if (countUnitsInside === 1) {
+        best = cur;
+      } else if (countUnitsInside > 1) {
+        break;
+      }
+      cur = cur.parentElement;
+    }
+    return best;
+  }
+
+  function bindSingleUnitDragAndDrop(containerId) {
+    const root = document.getElementById(containerId);
+    if (!root) return;
+
+    const stationBoxes = root.querySelectorAll(':scope > div');
+    stationBoxes.forEach((box) => {
+      const headerEl = box.querySelector('h4, .bg-slate-900');
+      const stationName = headerEl && typeof normalizeBaseName === 'function'
+        ? normalizeBaseName(headerEl.textContent.trim())
+        : '';
+
+      if (stationName) {
+        box.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          box.classList.add('ring-2', 'ring-blue-500');
+        });
+        box.addEventListener('dragleave', (e) => {
+          if (!box.contains(e.relatedTarget)) {
+            box.classList.remove('ring-2', 'ring-blue-500');
+          }
+        });
+        box.addEventListener('drop', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          box.classList.remove('ring-2', 'ring-blue-500');
+          const uid = e.dataTransfer.getData('text/plain') || draggedUnitId;
+          moveSingleUnit(uid, null, stationName);
+          draggedUnitId = null;
+        });
+      }
+
+      const unitTriggers = box.querySelectorAll('[onclick*="openNovedadModal"]');
+      unitTriggers.forEach((trigger) => {
+        const attr = trigger.getAttribute('onclick') || '';
+        const match = attr.match(/openNovedadModal\('([^']+)'\)/);
+        if (!match) return;
+        const unitId = match[1];
+        const card = getSingleUnitCard(trigger);
+
+        card.setAttribute('draggable', 'true');
+        card.style.cursor = 'grab';
+        card.dataset.unitId = unitId;
+
+        card.addEventListener('dragstart', (e) => {
+          e.stopPropagation();
+          draggedUnitId = unitId;
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', unitId);
+          card.classList.add('opacity-50');
+        });
+
+        card.addEventListener('dragend', (e) => {
+          e.stopPropagation();
+          card.classList.remove('opacity-50');
+          draggedUnitId = null;
+        });
+
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          card.classList.add('ring-2', 'ring-indigo-500');
+        });
+
+        card.addEventListener('dragleave', (e) => {
+          e.stopPropagation();
+          card.classList.remove('ring-2', 'ring-indigo-500');
+        });
+
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          card.classList.remove('ring-2', 'ring-indigo-500');
+          box.classList.remove('ring-2', 'ring-blue-500');
+          const uid = e.dataTransfer.getData('text/plain') || draggedUnitId;
+          moveSingleUnit(uid, unitId, stationName);
+          draggedUnitId = null;
+        });
+      });
+    });
+  }
+
+  if (typeof renderTableroVisual === 'function') {
+    const _origRenderTV = renderTableroVisual;
+    window.renderTableroVisual = function () {
+      _origRenderTV.apply(this, arguments);
+      bindSingleUnitDragAndDrop('tablero-estaciones-container');
+    };
+  }
+
+  if (typeof renderTableroRapido === 'function') {
+    const _origRenderTR = renderTableroRapido;
+    window.renderTableroRapido = function () {
+      _origRenderTR.apply(this, arguments);
+      bindSingleUnitDragAndDrop('tablero-rapido-grid');
+    };
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      deduplicateAndNormalizeUnits(true);
+      saveData(false);
+      refreshAllFlotaViews();
+    }, 350);
+  });
+})();
+</script>
 </body>
   <script>
 (function () {
