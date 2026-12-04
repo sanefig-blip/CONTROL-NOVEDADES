@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control Operativo de Flota v4.4.4.5 - Tablero Operativo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .card-hover { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .card-hover:hover { transform: translateY(-2px); }
+    .modal-backdrop { background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(2px); }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Barra superior operativa -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 border-b border-slate-800 px-4 py-3 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 font-black text-lg">
+          OCOB
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+            Control Operativo de Flota <span class="text-xs font-mono text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md ml-1">v4.4.4.5</span>
+          </h1>
+          <p class="text-xs text-slate-400">
+            Orden por categoría: <span class="text-slate-200 font-semibold">AUTOBOMBA → CISTERNA → HIDROLEVADOR → ZONDA → RANGER → BERLINGO → TORRE ILUMINACION → RESTO</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="reloj-vivo" class="text-xs font-mono bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg text-emerald-300">--:--:--</span>
+        <button id="btn-export-json" type="button" class="text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg transition">
+          Exportar JSON
+        </button>
+        <button id="btn-reset-demo" type="button" class="text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded-lg font-bold transition">
+          Cargar / Restaurar Muestra
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navegación de pestañas -->
+  <nav class="bg-slate-900 border-b border-slate-800 px-4">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center gap-2 py-2">
+      <button data-tab="tablero" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 text-slate-950">
+        Tablero Rápido
+      </button>
+      <button data-tab="servicios" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+        Servicios del Día
+      </button>
+      <button data-tab="personal" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+        Personal y Guardias
+      </button>
+      <button data-tab="sci" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+        SCI
+      </button>
+      <button data-tab="directivas" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+        Directivas
+      </button>
+      <button data-tab="telegram" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+        Parte Telegram
+      </button>
+    </div>
+  </nav>
+
+  <!-- Contenedor principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 space-y-6">
+
+    <!-- Panel de filtros y alta rápida -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+        <input id="filtro-texto" type="text" placeholder="Buscar interno, estación, tipo, patente, QTH o dotación..."
+          class="w-full sm:w-80 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+        <select id="filtro-estado" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-amber-400">
+          <option value="ALL">Todos los estados</option>
+          <option value="En servicio">En servicio</option>
+          <option value="En intervención (QTH)">En intervención (QTH)</option>
+          <option value="Reserva">Reserva</option>
+          <option value="Fuera de servicio">Fuera de servicio</option>
+        </select>
+        <select id="filtro-categoria" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-amber-400">
+          <option value="ALL">Todas las categorías</option>
+          <option value="AUTOBOMBA">AUTOBOMBA</option>
+          <option value="CISTERNA">CISTERNA</option>
+          <option value="HIDROLEVADOR">HIDROLEVADOR</option>
+          <option value="ZONDA">ZONDA</option>
+          <option value="RANGER">RANGER</option>
+          <option value="BERLINGO">BERLINGO</option>
+          <option value="TORRE ILUMINACION">TORRE ILUMINACION</option>
+          <option value="RESTO / OTRAS">RESTO / OTRAS</option>
+        </select>
+      </div>
+      <button id="btn-nueva-unidad" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">
+        + Agregar Móvil / Dotación
+      </button>
+    </section>
+
+    <!-- Vista 1: Tablero Rápido -->
+    <section id="view-tablero" class="tab-view space-y-6"></section>
+
+    <!-- Vista 2: Servicios del Día -->
+    <section id="view-servicios" class="tab-view hidden space-y-4"></section>
+
+    <!-- Vista 3: Personal y Guardias -->
+    <section id="view-personal" class="tab-view hidden space-y-4"></section>
+
+    <!-- Vista 4: SCI -->
+    <section id="view-sci" class="tab-view hidden space-y-4"></section>
+
+    <!-- Vista 5: Directivas -->
+    <section id="view-directivas" class="tab-view hidden space-y-4"></section>
+
+    <!-- Vista 6: Parte Telegram -->
+    <section id="view-telegram" class="tab-view hidden space-y-4"></section>
+
+  </main>
+
+  <!-- Modal de Edición / Alta de Móvil y Dotación -->
+  <div id="modal-unidad" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-unidad-titulo" class="text-lg font-extrabold text-white">Editar Móvil</h3>
+        <button id="btn-cerrar-modal" type="button" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+      </div>
+      <form id="form-unidad" class="space-y-3 text-sm">
+        <input type="hidden" id="edit-unidad-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Estación / Base</label>
+            <input id="edit-estacion" type="text" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Interno / Móvil</label>
+            <input id="edit-interno" type="text" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tipo de Unidad</label>
+            <input id="edit-tipo" type="text" required placeholder="Ej: Autobomba, Unidad Liviana, Camioneta..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Estado Operativo</label>
+            <select id="edit-estado" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
+              <option value="En servicio">En servicio</option>
+              <option value="En intervención (QTH)">En intervención (QTH)</option>
+              <option value="Reserva">Reserva</option>
+              <option value="Fuera de servicio">Fuera de servicio</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Dotación / Efectivos</label>
+            <input id="edit-dotacion" type="text" placeholder="Ej: 1/4 o Of. Insp. Pérez + 3" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">QTH / Ubicación actual</label>
+            <input id="edit-qth" type="text" placeholder="Ej: En base o Av. Paseo Colón 450" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Observaciones / Modelo / Detalle</label>
+          <input id="edit-observaciones" type="text" placeholder="Ej: Unidad Zonda, Ford Ranger, Berlingo, etc." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-cancelar-modal" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CLASIFICACIÓN Y ORDENAMIENTO DE DOTACIONES / MÓVILES POR ESTACIÓN
+    // Orden requerido:
+    // 1. AUTOBOMBA
+    // 2. CISTERNA
+    // 3. HIDROLEVADOR (incluyendo HID / HIDROELEVADOR)
+    // 4. ZONDA (detectando ZONDA o UNIDAD ZONDA)
+    // 5. RANGER (detectando RANGER)
+    // 6. BERLINGO (detectando BERLINGO)
+    // 7. TORRE ILUMINACION (o TORRE DE ILUMINACIÓN)
+    // 8. RESTO / OTRAS (respetando orden original sin perder datos)
+    // =========================================================================
+    const CATEGORIAS_ORDEN_FLOTA = [
+      "AUTOBOMBA",
+      "CISTERNA",
+      "HIDROLEVADOR",
+      "ZONDA",
+      "RANGER",
+      "BERLINGO",
+      "TORRE ILUMINACION",
+      "RESTO / OTRAS"
+    ];
+
+    function normalizarTextoUnidad(val) {
+      return String(val || "")
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .toUpperCase()
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    /**
+     * Evalúa primero el texto completo (tipo, interno, móvil, nombre, modelo,
+     * patente, dotación, QTH, observaciones) para detectar denominaciones
+     * específicas (ZONDA, RANGER, BERLINGO) antes de caer en genéricos como
+     * "LIVIANA" o "CAMIONETA".
+     */
+    function clasificarCategoriaUnidad(unidad) {
+      const u = unidad && typeof unidad === "object" ? unidad : { tipo: unidad };
+      const tipo = normalizarTextoUnidad(u.tipo);
+      const detalle = normalizarTextoUnidad(
+        [
+          u.interno,
+          u.movil,
+          u.nombre,
+          u.modelo,
+          u.patente,
+          u.dotacion,
+          u.qth,
+          u.observaciones,
+          u.motivo,
+          u.nota
+        ]
+          .filter(Boolean)
+          .join(" ")
+      );
+      const full = `${tipo} ${detalle}`.trim();
+
+      if (/AUTOBOMBA/.test(full)) return "AUTOBOMBA";
+      if (/CISTERNA/.test(full)) return "CISTERNA";
+      if (/HIDROLEVADOR|HID/.test(full)) return "HIDROLEVADOR";
+      if (/ZONDA|UNIDAD ZONDA/.test(full)) return "ZONDA";
+      if (/RANGER/.test(full)) return "RANGER";
+      if (/BERLINGO/.test(full)) return "BERLINGO";
+      if (/TORRE\s+(DE\s+)?ILUMINACION/.test(full)) return "TORRE ILUMINACION";
+
+      return "RESTO / OTRAS";
+    }
+
+    function obtenerPrioridadCategoria(unidad) {
+      const cat = clasificarCategoriaUnidad(unidad);
+      const idx = CATEGORIAS_ORDEN_FLOTA.indexOf(cat);
+      return idx === -1 ? CATEGORIAS_ORDEN_FLOTA.length : idx;
+    }
+
+    /**
+     * Ordena un array de unidades de una estación según CATEGORIAS_ORDEN_FLOTA,
+     * preservando el orden original entre unidades de la misma categoría
+     * (especialmente útil para RESTO / OTRAS).
+     */
+    function ordenarUnidadesEstacion(listaUnidades) {
+      if (!Array.isArray(listaUnidades)) return [];
+      return listaUnidades
+        .map((item, originalIndex) => ({
+          item,
+          originalIndex,
+          prio: obtenerPrioridadCategoria(item)
+        }))
+        .sort((a, b) => {
+          if (a.prio !== b.prio) return a.prio - b.prio;
+          return a.originalIndex - b.originalIndex;
+        })
+        .map((entry) => entry.item);
+    }
+
+    // =========================================================================
+    // 2. ESTADO Y DATOS OPERATIVOS
+    // =========================================================================
+    const STORAGE_KEY_V4445 = "CONTROL_OPERATIVO_FLOTA_V4_4_4_5";
+
+    const ESTACIONES_BASE = [
+      'ESTACIÓN I "PTO. MADERO"',
+      'ESTACIÓN II "PATRICIOS"',
+      'ESTACIÓN III "BARRACAS"',
+      'DTO. POMPEYA',
+      'DTO. BOCA'
+    ];
+
+    function crearDatosMuestra() {
+      return {
+        unidades: [
+          // Estación I - deliberadamente desordenadas para verificar ordenamiento
+          { id: "u-1", estacion: 'ESTACIÓN I "PTO. MADERO"', interno: "275", tipo: "Moto / Cuatriciclo / Bici", estado: "En servicio", dotacion: "0/2", qth: "En base", observaciones: "Moto patrulla" },
+          { id: "u-2", estacion: 'ESTACIÓN I "PTO. MADERO"', interno: "277", tipo: "Moto / Cuatriciclo / Bici", estado: "En servicio", dotacion: "0/2", qth: "En base", observaciones: "" },
+          { id: "u-3", estacion: 'ESTACIÓN I "PTO. MADERO"', interno: "FDZ 2665", tipo: "Unidad Liviana", estado: "En servicio", dotacion: "1/3", qth: "En base", observaciones: "Unidad Zonda" },
+          { id: "u-4", estacion: 'ESTACIÓN I "PTO. MADERO"', interno: "IV-2638", tipo: "Autobomba", estado: "En servicio", dotacion: "1/5", qth: "En base", observaciones: "Autobomba pesada" },
+          { id: "u-5", estacion: 'ESTACIÓN I "PTO. MADERO"', interno: "C-102", tipo: "Cisterna", estado: "En servicio", dotacion: "1/3", qth: "En base", observaciones: "" },
+          { id: "u-6", estacion: 'ESTACIÓN I "PTO. MADERO"', interno: "H-201", tipo: "Hidroelevador", estado: "En intervención (QTH)", dotacion: "1/4", qth: "Av. Madero 1100", observaciones: "" },
+          { id: "u-7", estacion: 'ESTACIÓN I "PTO. MADERO"', interno: "RN-310", tipo: "Camioneta", estado: "En servicio", dotacion: "1/3", qth: "En base", observaciones: "Ranger 4x4" },
+          { id: "u-8", estacion: 'ESTACIÓN I "PTO. MADERO"', interno: "BER-1104", tipo: "Unidad Liviana", estado: "En servicio", dotacion: "0/2", qth: "En base", observaciones: "Berlingo" },
+
+          // Estación II - deliberadamente desordenadas para verificar ordenamiento
+          { id: "u-9", estacion: 'ESTACIÓN II "PATRICIOS"', interno: "276", tipo: "Moto / Cuatriciclo / Bici", estado: "En servicio", dotacion: "0/2", qth: "En base", observaciones: "" },
+          { id: "u-10", estacion: 'ESTACIÓN II "PATRICIOS"', interno: "BER-1168", tipo: "Camioneta", estado: "En servicio", dotacion: "1/2", qth: "En base", observaciones: "Berlingo" },
+          { id: "u-11", estacion: 'ESTACIÓN II "PATRICIOS"', interno: "CATERPILLAR", tipo: "Torre de Iluminación", estado: "Reserva", dotacion: "0/1", qth: "En base", observaciones: "Torre iluminacion" },
+          { id: "u-12", estacion: 'ESTACIÓN II "PATRICIOS"', interno: "IV-2640", tipo: "Autobomba", estado: "En servicio", dotacion: "1/5", qth: "En base", observaciones: "" },
+          { id: "u-13", estacion: 'ESTACIÓN II "PATRICIOS"', interno: "MB-2651", tipo: "Autobomba", estado: "En servicio", dotacion: "1/5", qth: "En base", observaciones: "" },
+          { id: "u-14", estacion: 'ESTACIÓN II "PATRICIOS"', interno: "MB-2672", tipo: "Autobomba", estado: "Fuera de servicio", dotacion: "0/0", qth: "Taller", observaciones: "Freno neumático" },
+          { id: "u-15", estacion: 'ESTACIÓN II "PATRICIOS"', interno: "RN-315", tipo: "Unidad Liviana", estado: "En servicio", dotacion: "1/3", qth: "En base", observaciones: "Ford Ranger" },
+          { id: "u-16", estacion: 'ESTACIÓN II "PATRICIOS"', interno: "ZN-2680", tipo: "Unidad Liviana", estado: "En servicio", dotacion: "1/3", qth: "En base", observaciones: "Unidad Zonda" },
+
+          // Estación III
+          { id: "u-17", estacion: 'ESTACIÓN III "BARRACAS"', interno: "UAR-08", tipo: "Unidad de Rescate", estado: "En servicio", dotacion: "1/4", qth: "En base", observaciones: "" },
+          { id: "u-18", estacion: 'ESTACIÓN III "BARRACAS"', interno: "IV-2645", tipo: "Autobomba", estado: "En servicio", dotacion: "1/5", qth: "En base", observaciones: "" },
+          { id: "u-19", estacion: 'ESTACIÓN III "BARRACAS"', interno: "C-108", tipo: "Cisterna", estado: "En servicio", dotacion: "1/3", qth: "En base", observaciones: "" },
+
+          // Destacamentos
+          { id: "u-20", estacion: 'DTO. POMPEYA', interno: "BER-1190", tipo: "Unidad Liviana", estado: "En servicio", dotacion: "0/2", qth: "En base", observaciones: "Berlingo" },
+          { id: "u-21", estacion: 'DTO. POMPEYA', interno: "IV-2650", tipo: "Autobomba", estado: "En servicio", dotacion: "1/4", qth: "En base", observaciones: "" },
+          { id: "u-22", estacion: 'DTO. BOCA', interno: "RN-322", tipo: "Camioneta", estado: "En servicio", dotacion: "1/3", qth: "En base", observaciones: "Ranger" },
+          { id: "u-23", estacion: 'DTO. BOCA', interno: "IV-2655", tipo: "Autobomba", estado: "En servicio", dotacion: "1/5", qth: "En base", observaciones: "" }
+        ],
+        servicios: [
+          { id: "s-1", hora: "11:45", estacion: 'ESTACIÓN I "PTO. MADERO"', movil: "H-201", tipo: "Incendio / Rescate en altura", qth: "Av. Madero 1100", estado: "En curso" }
+        ],
+        personal: [
+          { id: "p-1", nombre: "Of. Insp. Figueroa", estacion: 'ESTACIÓN I "PTO. MADERO"', rol: "Comunicaciones / Operador", estado: "Presente" },
+          { id: "p-2", nombre: "Subof. Esc. Gómez", estacion: 'ESTACIÓN II "PATRICIOS"', rol: "Jefe de Dotación", estado: "Presente" }
+        ],
+        sci: [
+          { id: "sci-1", sector: "Comando / Comunicaciones", unidadAsignada: "IV-2638", dotacion: "1/5", estado: "Activo" }
+        ],
+        directivas: [
+          { id: "d-1", codigo: "DIR-OCOB-2026-04", titulo: "Ordenamiento de móviles por categoría operativa en Tablero Rápido", vigente: true }
+        ]
+      };
+    }
+
+    let state = cargarEstado();
+
+    function cargarEstado() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_V4445);
+        if (!raw) return crearDatosMuestra();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.unidades)) return crearDatosMuestra();
+        return {
+          unidades: parsed.unidades,
+          servicios: Array.isArray(parsed.servicios) ? parsed.servicios : [],
+          personal: Array.isArray(parsed.personal) ? parsed.personal : [],
+          sci: Array.isArray(parsed.sci) ? parsed.sci : [],
+          directivas: Array.isArray(parsed.directivas) ? parsed.directivas : []
+        };
+      } catch (e) {
+        console.warn("Error leyendo estado local, cargando muestra:", e);
+        return crearDatosMuestra();
+      }
+    }
+
+    function guardarEstado() {
+      try {
+        localStorage.setItem(STORAGE_KEY_V4445, JSON.stringify(state));
+      } catch (e) {
+        console.error("Error guardando estado local:", e);
+      }
+    }
+
+    // =========================================================================
+    // 3. FILTRADO Y RENDERIZADO DE VISTAS
+    // =========================================================================
+    function getEstadoBadgeClass(estado) {
+      switch (estado) {
+        case "En servicio":
+          return "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
+        case "En intervención (QTH)":
+          return "bg-rose-500/15 text-rose-300 border-rose-500/30";
+        case "Reserva":
+          return "bg-amber-500/15 text-amber-300 border-amber-500/30";
+        default:
+          return "bg-slate-700/50 text-slate-300 border-slate-600";
+      }
+    }
+
+    function filtrarUnidades(lista) {
+      const texto = normalizarTextoUnidad(document.getElementById("filtro-texto")?.value || "");
+      const estadoSel = document.getElementById("filtro-estado")?.value || "ALL";
+      const catSel = document.getElementById("filtro-categoria")?.value || "ALL";
+
+      return lista.filter((u) => {
+        if (estadoSel !== "ALL" && u.estado !== estadoSel) return false;
+        const cat = clasificarCategoriaUnidad(u);
+        if (catSel !== "ALL" && cat !== catSel) return false;
+        if (!texto) return true;
+        const haystack = normalizarTextoUnidad(
+          `${u.estacion} ${u.interno} ${u.tipo} ${u.estado} ${u.dotacion} ${u.qth} ${u.observaciones} ${cat}`
+        );
+        return haystack.includes(texto);
+      });
+    }
+
+    function renderTableroRapido() {
+      const container = document.getElementById("view-tablero");
+      if (!container) return;
+
+      const filtradas = filtrarUnidades(state.unidades);
+      const estacionesPresentes = Array.from(
+        new Set([...ESTACIONES_BASE, ...filtradas.map((u) => u.estacion)])
+      );
+
+      const bloquesHTML = estacionesPresentes
+        .map((estacion) => {
+          // 1. Filtrar unidades de la estación
+          // 2. Ordenar estrictamente según AUTOBOMBA -> CISTERNA -> HIDROLEVADOR -> ZONDA -> RANGER -> BERLINGO -> TORRE ILUMINACION -> RESTO / OTRAS
+          const unidadesEstacion = ordenarUnidadesEstacion(
+            filtradas.filter((u) => u.estacion === estacion)
+          );
+
+          if (!unidadesEstacion.length) return "";
+
+          const tarjetasHTML = unidadesEstacion
+            .map((u) => {
+              const cat = clasificarCategoriaUnidad(u);
+              return `
+                <article class="card-hover bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <span class="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25 font-bold">
+                        ${cat}
+                      </span>
+                      <h4 class="text-base font-extrabold text-white mt-1.5">${u.interno}</h4>
+                      <p class="text-xs text-slate-400">${u.tipo}${u.observaciones ? ` · <span class="text-slate-300">${u.observaciones}</span>` : ""}</p>
+                    </div>
+                    <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border whitespace-nowrap ${getEstadoBadgeClass(u.estado)}">
+                      ${u.estado}
+                    </span>
+                  </div>
+
+                  <div class="text-xs text-slate-300 bg-slate-900/80 border border-slate-800/80 rounded-lg px-2.5 py-1.5 space-y-0.5">
+                    <div><span class="text-slate-500">Dotación:</span> <span class="font-semibold">${u.dotacion || "-"}</span></div>
+                    <div><span class="text-slate-500">QTH:</span> <span class="font-semibold">${u.qth || "En base"}</span></div>
+                  </div>
+
+                  <div class="flex items-center justify-end gap-2 pt-1">
+                    <button type="button" onclick="abrirModalUnidad('${u.id}')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 transition">
+                      Editar / Dotación
+                    </button>
+                  </div>
+                </article>
+              `;
+            })
+            .join("");
+
+          return `
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                <h2 class="text-base sm:text-lg font-extrabold text-white">${estacion}</h2>
+                <span class="text-xs font-mono text-slate-400">${unidadesEstacion.length} móvil(es) ordenado(s)</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                ${tarjetasHTML}
+              </div>
+            </div>
+          `;
+        })
+        .filter(Boolean)
+        .join("");
+
+      container.innerHTML =
+        bloquesHTML ||
+        `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">
+          No hay unidades que coincidan con el filtro seleccionado.
+        </div>`;
+    }
+
+    function renderServicios() {
+      const container = document.getElementById("view-servicios");
+      if (!container) return;
+      container.innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h2 class="text-lg font-extrabold">Servicios del Día</h2>
+          <div class="space-y-2">
+            ${state.servicios
+              .map(
+                (s) => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                  <div><span class="font-mono text-amber-400 font-bold">${s.hora}</span> · <span class="font-bold">${s.estacion}</span> · Móvil <span class="text-emerald-300 font-bold">${s.movil}</span> — ${s.tipo}</div>
+                  <div class="text-slate-400">QTH: <span class="text-slate-200">${s.qth}</span> · <span class="text-amber-300">${s.estado}</span></div>
+                </div>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPersonal() {
+      const container = document.getElementById("view-personal");
+      if (!container) return;
+      container.innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h2 class="text-lg font-extrabold">Personal y Guardias</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${state.personal
+              .map(
+                (p) => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs sm:text-sm">
+                  <div class="font-bold text-white">${p.nombre}</div>
+                  <div class="text-slate-400">${p.estacion} · ${p.rol}</div>
+                  <div class="text-emerald-300 text-xs mt-1 font-semibold">${p.estado}</div>
+                </div>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSCI() {
+      const container = document.getElementById("view-sci");
+      if (!container) return;
+      container.innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h2 class="text-lg font-extrabold">Sistema de Comando de Incidentes (SCI)</h2>
+          <div class="space-y-2">
+            ${state.sci
+              .map(
+                (item) => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs sm:text-sm flex items-center justify-between">
+                  <div><span class="font-bold text-amber-300">${item.sector}</span> → Unidad <span class="font-bold text-white">${item.unidadAsignada}</span> (Dotación: ${item.dotacion})</div>
+                  <span class="text-emerald-300 font-semibold">${item.estado}</span>
+                </div>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDirectivas() {
+      const container = document.getElementById("view-directivas");
+      if (!container) return;
+      container.innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h2 class="text-lg font-extrabold">Directivas Operativas</h2>
+          <div class="space-y-2">
+            ${state.directivas
+              .map(
+                (d) => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs sm:text-sm">
+                  <span class="font-mono text-amber-400 font-bold">${d.codigo}</span> — <span class="font-bold text-white">${d.titulo}</span>
+                </div>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function generarParteTelegram() {
+      const lineas = ["🚨 PARTE OPERATIVO DE FLOTA (ORDEN POR CATEGORÍA) 🚨", ""];
+      ESTACIONES_BASE.forEach((est) => {
+        const unidades = ordenarUnidadesEstacion(state.unidades.filter((u) => u.estacion === est));
+        if (!unidades.length) return;
+        lineas.push(`📍 ${est}`);
+        unidades.forEach((u) => {
+          const cat = clasificarCategoriaUnidad(u);
+          lineas.push(`• [${cat}] ${u.interno} (${u.tipo}) - ${u.estado} | Dot: ${u.dotacion || "-"} | QTH: ${u.qth || "En base"}`);
+        });
+        lineas.push("");
+      });
+      return lineas.join("
+").trim();
+    }
+
+    function renderTelegram() {
+      const container = document.getElementById("view-telegram");
+      if (!container) return;
+      const textoParte = generarParteTelegram();
+      container.innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-lg font-extrabold">Parte Formateado para Telegram</h2>
+            <button id="btn-copiar-telegram" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">
+              Copiar Parte
+            </button>
+          </div>
+          <pre id="telegram-texto" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-slate-200 whitespace-pre-wrap font-mono">${textoParte}</pre>
+        </div>
+      `;
+      document.getElementById("btn-copiar-telegram")?.addEventListener("click", () => {
+        navigator.clipboard?.writeText(textoParte);
+      });
+    }
+
+    function renderAll() {
+      renderTableroRapido();
+      renderServicios();
+      renderPersonal();
+      renderSCI();
+      renderDirectivas();
+      renderTelegram();
+    }
+
+    // =========================================================================
+    // 4. MODAL DE EDICIÓN / ALTA
+    // =========================================================================
+    function abrirModalUnidad(id = null) {
+      const modal = document.getElementById("modal-unidad");
+      const titulo = document.getElementById("modal-unidad-titulo");
+      if (!modal || !titulo) return;
+
+      if (id) {
+        const u = state.unidades.find((item) => item.id === id);
+        if (!u) return;
+        titulo.textContent = `Editar Móvil ${u.interno}`;
+        document.getElementById("edit-unidad-id").value = u.id;
+        document.getElementById("edit-estacion").value = u.estacion;
+        document.getElementById("edit-interno").value = u.interno;
+        document.getElementById("edit-tipo").value = u.tipo;
+        document.getElementById("edit-estado").value = u.estado;
+        document.getElementById("edit-dotacion").value = u.dotacion || "";
+        document.getElementById("edit-qth").value = u.qth || "En base";
+        document.getElementById("edit-observaciones").value = u.observaciones || "";
+      } else {
+        titulo.textContent = "Agregar Móvil / Dotación";
+        document.getElementById("edit-unidad-id").value = "";
+        document.getElementById("edit-estacion").value = ESTACIONES_BASE[0];
+        document.getElementById("edit-interno").value = "";
+        document.getElementById("edit-tipo").value = "Unidad Liviana";
+        document.getElementById("edit-estado").value = "En servicio";
+        document.getElementById("edit-dotacion").value = "0/2";
+        document.getElementById("edit-qth").value = "En base";
+        document.getElementById("edit-observaciones").value = "";
+      }
+
+      modal.classList.remove("hidden");
+    }
+
+    function cerrarModalUnidad() {
+      document.getElementById("modal-unidad")?.classList.add("hidden");
+    }
+
+    document.getElementById("form-unidad")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("edit-unidad-id").value;
+      const payload = {
+        id: id || "u-" + Date.now(),
+        estacion: document.getElementById("edit-estacion").value.trim(),
+        interno: document.getElementById("edit-interno").value.trim(),
+        tipo: document.getElementById("edit-tipo").value.trim(),
+        estado: document.getElementById("edit-estado").value,
+        dotacion: document.getElementById("edit-dotacion").value.trim(),
+        qth: document.getElementById("edit-qth").value.trim() || "En base",
+        observaciones: document.getElementById("edit-observaciones").value.trim()
+      };
+
+      if (id) {
+        state.unidades = state.unidades.map((u) => (u.id === id ? payload : u));
+      } else {
+        state.unidades.push(payload);
+      }
+
+      guardarEstado();
+      cerrarModalUnidad();
+      renderAll();
+    });
+
+    // =========================================================================
+    // 5. NAVEGACIÓN, RELOJ Y ARRANQUE
+    // =========================================================================
+    function initTabs() {
+      const btns = document.querySelectorAll(".tab-btn");
+      const views = document.querySelectorAll(".tab-view");
+
+      btns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-tab");
+          btns.forEach((b) => {
+            b.className = "tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700";
+          });
+          btn.className = "tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 text-slate-950";
+
+          views.forEach((v) => v.classList.add("hidden"));
+          document.getElementById(`view-${target}`)?.classList.remove("hidden");
+        });
+      });
+    }
+
+    function initReloj() {
+      const el = document.getElementById("reloj-vivo");
+      if (!el) return;
+      const tick = () => {
+        const now = new Date();
+        el.textContent = now.toLocaleTimeString("es-AR", { hour12: false });
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    function initApp() {
+      initTabs();
+      initReloj();
+
+      document.getElementById("filtro-texto")?.addEventListener("input", renderTableroRapido);
+      document.getElementById("filtro-estado")?.addEventListener("change", renderTableroRapido);
+      document.getElementById("filtro-categoria")?.addEventListener("change", renderTableroRapido);
+      document.getElementById("btn-nueva-unidad")?.addEventListener("click", () => abrirModalUnidad(null));
+      document.getElementById("btn-cerrar-modal")?.addEventListener("click", cerrarModalUnidad);
+      document.getElementById("btn-cancelar-modal")?.addEventListener("click", cerrarModalUnidad);
+
+      document.getElementById("btn-reset-demo")?.addEventListener("click", () => {
+        state = crearDatosMuestra();
+        guardarEstado();
+        renderAll();
+      });
+
+      document.getElementById("btn-export-json")?.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "control-operativo-flota-v4_4_4_5.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      renderAll();
+    }
+
+    document.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
