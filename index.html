@@ -88,6 +88,45 @@
       outline-offset: -2px;
       background-color: rgba(37, 99, 235, 0.06) !important;
     }
+  
+    /* Jerarquía Visual, Zonas Sticky y Menú Colapsable */
+    .sidebar-collapsed { width: 4.5rem !important; }
+    .sidebar-collapsed .sidebar-label { display: none !important; }
+    .sidebar-collapsed .nav-btn { justify-content: center !important; padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
+    .sidebar-collapsed .sidebar-header-box { justify-content: center !important; padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
+
+    .zone-sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      backdrop-filter: blur(8px);
+    }
+
+    .chip-ps-gradient {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.14) 0%, rgba(236, 253, 245, 0.95) 100%);
+    }
+    .chip-res-gradient {
+      background: linear-gradient(90deg, rgba(13, 148, 136, 0.14) 0%, rgba(240, 253, 250, 0.95) 100%);
+    }
+    .chip-fs-gradient {
+      background: linear-gradient(90deg, rgba(225, 29, 72, 0.17) 0%, rgba(255, 241, 242, 0.96) 100%);
+    }
+    .chip-taller-gradient {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.18) 0%, rgba(255, 251, 235, 0.96) 100%);
+    }
+    html.dark .chip-ps-gradient {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.25) 0%, rgba(17, 24, 39, 0.95) 100%) !important;
+    }
+    html.dark .chip-res-gradient {
+      background: linear-gradient(90deg, rgba(20, 184, 166, 0.24) 0%, rgba(17, 24, 39, 0.95) 100%) !important;
+    }
+    html.dark .chip-fs-gradient {
+      background: linear-gradient(90deg, rgba(225, 29, 72, 0.28) 0%, rgba(17, 24, 39, 0.95) 100%) !important;
+    }
+    html.dark .chip-taller-gradient {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.26) 0%, rgba(17, 24, 39, 0.95) 100%) !important;
+    }
+
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -97,97 +136,123 @@
 
   <div class="min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
 
-    <!-- Barra Lateral de Navegación -->
-    <aside class="w-full lg:w-64 bg-slate-900 text-slate-200 flex flex-col justify-between shrink-0 shadow-xl z-20">
+    <!-- Backdrop Menú Celular -->
+    <div id="mobile-sidebar-backdrop" onclick="closeMobileSidebar()" class="fixed inset-0 bg-slate-950/60 z-30 hidden lg:hidden"></div>
+
+    <!-- Barra Lateral de Navegación (Drawer en Celular / Colapsable en PC) -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-64 transform -translate-x-full lg:translate-x-0 lg:static lg:w-64 bg-slate-900 text-slate-200 flex flex-col justify-between shrink-0 shadow-2xl lg:shadow-xl transition-all duration-200">
       <div>
-        <div class="p-6 border-b border-slate-800 flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/30 shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
-            </svg>
+        <div class="sidebar-header-box p-4 lg:p-5 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/30 shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
+              </svg>
+            </div>
+            <div class="sidebar-label min-w-0">
+              <h1 class="font-bold text-white text-sm tracking-tight leading-tight truncate">CONTROL DE FLOTA</h1>
+              <p class="text-[11px] text-slate-400 font-medium truncate">Totales, SCI y Directivas</p>
+            </div>
           </div>
-          <div>
-            <h1 class="font-bold text-white text-base tracking-tight leading-tight">CONTROL DE FLOTA</h1>
-            <p class="text-xs text-slate-400 font-medium">Totales y Novedades</p>
-          </div>
+          <button type="button" onclick="toggleSidebarCollapse()" id="btn-sidebar-collapse" title="Contraer/Expandir menú lateral" class="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-bold shrink-0">
+            ◀
+          </button>
+          <button type="button" onclick="closeMobileSidebar()" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-sm font-bold">
+            ✕
+          </button>
         </div>
 
-        <nav class="p-3 lg:p-4 flex lg:flex-col gap-1.5 overflow-x-auto" aria-label="Navegación principal">
-          <button type="button" onclick="switchTab('tablero')" id="nav-tablero" class="nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-semibold transition-all bg-blue-600 text-white shadow-md shadow-blue-600/20">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <nav class="p-3 flex flex-col gap-1 overflow-y-auto max-h-[calc(100vh-14rem)] lg:max-h-none" aria-label="Navegación principal">
+          <button type="button" onclick="switchTab('tablero')" id="nav-tablero" title="Tablero Visual (Totales)" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-blue-600 text-white shadow-md shadow-blue-600/20">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
             </svg>
-            <span>Tablero Visual (Totales)</span>
+            <span class="sidebar-label truncate">Tablero Visual (Totales)</span>
           </button>
 
-          <button type="button" onclick="switchTab('buscador')" id="nav-buscador" class="nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <button type="button" onclick="switchTab('sci')" id="nav-sci" title="Puesto Comando (SCI)" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
+            </svg>
+            <span class="sidebar-label truncate">Puesto Comando (SCI)</span>
+          </button>
+
+          <button type="button" onclick="switchTab('directivas')" id="nav-directivas" title="Novedades y Directivas" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+            </svg>
+            <span class="sidebar-label truncate">Novedades y Directivas</span>
+          </button>
+
+          <button type="button" onclick="switchTab('buscador')" id="nav-buscador" title="Buscador Avanzado" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            <span>Buscador Avanzado</span>
+            <span class="sidebar-label truncate">Buscador Avanzado</span>
           </button>
 
-          <button type="button" onclick="switchTab('panel')" id="nav-panel" class="nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <button type="button" onclick="switchTab('panel')" id="nav-panel" title="Listado del Día" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
             </svg>
-            <span>Listado del Día</span>
+            <span class="sidebar-label truncate">Listado del Día</span>
           </button>
 
-          <button type="button" onclick="switchTab('historial')" id="nav-historial" class="nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <button type="button" onclick="switchTab('historial')" id="nav-historial" title="Historial de Novedades" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <span>Historial de Novedades</span>
+            <span class="sidebar-label truncate">Historial de Novedades</span>
           </button>
 
-          <button type="button" onclick="switchTab('unidades')" id="nav-unidades" class="nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <button type="button" onclick="switchTab('unidades')" id="nav-unidades" title="Gestión de Unidades" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            <span>Gestión de Unidades</span>
+            <span class="sidebar-label truncate">Gestión de Unidades</span>
           </button>
 
-          <button type="button" onclick="switchTab('materiales')" id="nav-materiales" class="nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <button type="button" onclick="switchTab('materiales')" id="nav-materiales" title="Hoja de Materiales" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
             </svg>
-            <span>Hoja de Materiales</span>
+            <span class="sidebar-label truncate">Hoja de Materiales</span>
           </button>
 
-          <button type="button" onclick="switchTab('personal')" id="nav-personal" class="nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <button type="button" onclick="switchTab('personal')" id="nav-personal" title="Personal e Internados" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            <span>Personal e Internados</span>
+            <span class="sidebar-label truncate">Personal e Internados</span>
           </button>
 
-          <button type="button" onclick="switchTab('servicios')" id="nav-servicios" class="nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <button type="button" onclick="switchTab('servicios')" id="nav-servicios" title="Servicios del Día" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
             </svg>
-            <span>Servicios del Día</span>
+            <span class="sidebar-label truncate">Servicios del Día</span>
           </button>
 
-          <button type="button" onclick="switchTab('rapido')" id="nav-rapido" class="nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <button type="button" onclick="switchTab('rapido')" id="nav-rapido" title="Tablero Rápido" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
             </svg>
-            <span>Tablero Rápido</span>
+            <span class="sidebar-label truncate">Tablero Rápido</span>
           </button>
 
-          <button type="button" onclick="switchTab('sincronizacion')" id="nav-sincronizacion" class="nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <button type="button" onclick="switchTab('sincronizacion')" id="nav-sincronizacion" title="Importar / Sincronizar" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
             </svg>
-            <span>Importar / Sincronizar</span>
+            <span class="sidebar-label truncate">Importar / Sincronizar</span>
           </button>
         </nav>
       </div>
 
-      <div class="hidden lg:block p-4 border-t border-slate-800 space-y-3">
+      <div class="sidebar-label p-4 border-t border-slate-800 space-y-3">
         <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700/70 space-y-1.5">
           <div class="flex items-center justify-between">
             <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Estado Online</span>
@@ -230,19 +295,37 @@
       </div>
     </aside>
 
-    <!-- Barra Superior Móvil / Tablet -->
-    <div class="lg:hidden bg-slate-900 text-white px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <span id="mobile-cloud-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-        <span id="mobile-cloud-text" class="text-xs font-bold text-slate-300">Local</span>
-        <span class="text-slate-600">|</span>
-        <span id="mobile-clock" class="text-xs font-mono text-slate-300 tabular-nums">--:--</span>
+    <!-- Barra Superior Celular (Hamburguesa + Filtro Rápido de Zona) -->
+    <div class="lg:hidden sticky top-0 z-25 bg-slate-900 text-white border-b border-slate-800 shadow-md">
+      <div class="px-3 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="openMobileSidebar()" aria-label="Abrir menú" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 flex items-center justify-center text-lg font-extrabold">
+            ☰
+          </button>
+          <div>
+            <div class="text-xs font-extrabold tracking-tight text-white leading-none">CONTROL DE FLOTA</div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="mobile-cloud-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span id="mobile-cloud-text" class="text-[10px] font-bold text-slate-300">Local</span>
+              <span class="text-slate-600 text-[10px]">|</span>
+              <span id="mobile-clock" class="text-[10px] font-mono text-slate-300 tabular-nums">--:--</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="toggleDarkMode()" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700"><span id="mobile-dark-icon">🌙</span></button>
+          <button type="button" onclick="connectOnlineRoom()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+            Online
+          </button>
+        </div>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button type="button" onclick="toggleDarkMode()" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700"><span id="mobile-dark-icon">🌙</span></button>
-        <button type="button" onclick="connectOnlineRoom()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-          Sincronizar Online
-        </button>
+      <!-- Barra superior de filtro rápido por Zona en Celular -->
+      <div id="mobile-zone-quickbar" class="px-3 pb-2 flex items-center gap-1.5 overflow-x-auto text-[11px] font-extrabold">
+        <button type="button" onclick="setTableroZoneFilter('all')" data-zfilter="all" class="zfilter-btn shrink-0 px-2.5 py-1 rounded-lg bg-blue-600 text-white">Todas las Zonas</button>
+        <button type="button" onclick="setTableroZoneFilter('ZONA I')" data-zfilter="ZONA I" class="zfilter-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-blue-300 border border-blue-500/40">Zona I</button>
+        <button type="button" onclick="setTableroZoneFilter('ZONA II')" data-zfilter="ZONA II" class="zfilter-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-300 border border-emerald-500/40">Zona II</button>
+        <button type="button" onclick="setTableroZoneFilter('ZONA III')" data-zfilter="ZONA III" class="zfilter-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300 border border-amber-500/40">Zona III</button>
+        <button type="button" onclick="setTableroZoneFilter('ESPECIALES')" data-zfilter="ESPECIALES" class="zfilter-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-purple-300 border border-purple-500/40">Especiales</button>
       </div>
     </div>
 
@@ -250,7 +333,7 @@
     <main class="flex-1 flex flex-col min-w-0">
 
       <!-- VISTA 0: TABLERO VISUAL -->
-      <section id="view-tablero" class="p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
+      <section id="view-tablero" class="p-3 sm:p-5 lg:p-6 w-full space-y-4">
         <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
           <div>
             <div class="flex flex-wrap items-center gap-2">
@@ -309,11 +392,15 @@
             <button type="button" onclick="copiarResumen()" title="Copiar resumen ordenado por dependencia y tipo de unidad" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-cyan-700 text-white hover:bg-cyan-800 transition-all flex items-center gap-2 shadow-sm">
               <span>Resumen Dep.</span>
             </button>
+            <button type="button" onclick="exportTotalesFlotaExcel()" title="Descargar planilla Excel (.xlsx) completa por Zona y Estado" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition-all flex items-center gap-2 shadow-sm">
+              <span>📊 Exportar Excel</span>
+            </button>
+
             <button type="button" onclick="exportModeloFinalCSV()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-all flex items-center gap-2 shadow-sm">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              <span>Exportar Totales</span>
+              <span>CSV Totales</span>
             </button>
 
             <button type="button" onclick="openNovedadModal()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 transition-all flex items-center gap-2 shadow-lg shadow-blue-600/25">
@@ -393,7 +480,7 @@
 
             <div class="flex flex-wrap items-center gap-1.5">
               <div class="relative flex-1 sm:flex-initial min-w-[200px]">
-                <input type="text" id="tablero-search" oninput="renderTableroVisual()" placeholder="Buscar móvil, tipo o base..." class="w-full pl-3 pr-7 py-1 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-blue-500" />
+                <input type="text" id="tablero-search" oninput="renderTableroVisual()" placeholder="Buscar móvil, tipo, base o efectivo..." class="w-full pl-3 pr-7 py-1 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-blue-500" />
                 <button type="button" onclick="document.getElementById('tablero-search').value=''; renderTableroVisual();" title="Limpiar búsqueda" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs">✕</button>
               </div>
               <button type="button" onclick="setTableroFilter('all')" id="vis-filter-all" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all">Todas</button>
@@ -403,11 +490,21 @@
             </div>
           </div>
 
+          <!-- Filtro de Zonas (PC y Tablet) -->
+          <div id="desktop-zone-quickbar" class="hidden lg:flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mr-1">Zonas:</span>
+            <button type="button" onclick="setTableroZoneFilter('all')" data-zfilter="all" class="zfilter-btn px-2.5 py-1 rounded-lg text-xs font-extrabold bg-blue-600 text-white transition-all">Todas las Zonas</button>
+            <button type="button" onclick="setTableroZoneFilter('ZONA I')" data-zfilter="ZONA I" class="zfilter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition-all">Zona I</button>
+            <button type="button" onclick="setTableroZoneFilter('ZONA II')" data-zfilter="ZONA II" class="zfilter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-all">Zona II</button>
+            <button type="button" onclick="setTableroZoneFilter('ZONA III')" data-zfilter="ZONA III" class="zfilter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition-all">Zona III</button>
+            <button type="button" onclick="setTableroZoneFilter('ESPECIALES')" data-zfilter="ESPECIALES" class="zfilter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200 hover:bg-purple-100 transition-all">Especiales</button>
+          </div>
+
           <!-- Chips Horizontales de Resumen por Estación -->
           <div id="tablero-totales-grid" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
         </div>
 
-        <div id="tablero-estaciones-container" class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3.5 items-start"></div>
+        <div id="tablero-estaciones-container" class="space-y-6"></div>
       </section>
 
       <!-- VISTA BUSCADOR AVANZADO -->
@@ -977,17 +1074,259 @@
         <div id="servicios-list-container" class="space-y-4"></div>
       </section>
 
-      <!-- VISTA 8: TABLERO RÁPIDO -->
-      <section id="view-rapido" class="hidden p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Grilla Rápida por Zonas y Operaciones Especiales</span>
-            <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight mt-1">Tablero Rápido Operativo</h2>
-            <p class="text-sm text-slate-500 mt-0.5">Clic en cualquier móvil para cargar novedad o editar su estado.</p>
+      <!-- VISTA 8: TABLERO RÁPIDO (VISTA COMPACTA 1 PANTALLA + GESTIÓN DE PERSONAL Y DOTACIÓN) -->
+      <section id="view-rapido" class="hidden p-2.5 lg:p-3.5 max-w-[1920px] w-full mx-auto space-y-2.5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 bg-white px-3.5 py-2 rounded-xl shadow-sm border border-slate-200/80">
+          <div class="flex flex-wrap items-center gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-600">Puesto Comando • Vista 1 Pantalla</span>
+                <span id="rapido-global-pers-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-sky-50 text-sky-900 border border-sky-200">👮 Dotación: 0 | Base: 0 | QTH: 0</span>
+              </div>
+              <h2 class="text-base lg:text-lg font-extrabold text-slate-900 tracking-tight leading-tight">Tablero Rápido Operativo y Dotaciones</h2>
+            </div>
           </div>
-          <button type="button" onclick="openNovedadModal()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-600/25">+ Cargar Novedad</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="relative min-w-[180px]">
+              <input type="text" id="rapido-search" oninput="renderTableroRapido()" placeholder="Filtrar estación, móvil o efectivo..." class="w-full pl-2.5 pr-6 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-blue-500" />
+              <button type="button" onclick="document.getElementById('rapido-search').value=''; renderTableroRapido();" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs">✕</button>
+            </div>
+            <div class="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+              <button type="button" onclick="setRapidoStatusFilter('all')" id="rap-filter-all" class="px-2 py-1 rounded-md text-[11px] font-bold bg-slate-900 text-white">Todos</button>
+              <button type="button" onclick="setRapidoStatusFilter('ok')" id="rap-filter-ok" class="px-2 py-1 rounded-md text-[11px] font-bold text-emerald-700 hover:bg-emerald-50">Serv.</button>
+              <button type="button" onclick="setRapidoStatusFilter('qth')" id="rap-filter-qth" class="px-2 py-1 rounded-md text-[11px] font-bold text-amber-700 hover:bg-amber-50">En QTH</button>
+              <button type="button" onclick="setRapidoStatusFilter('fs')" id="rap-filter-fs" class="px-2 py-1 rounded-md text-[11px] font-bold text-rose-700 hover:bg-rose-50">Solo F/S</button>
+            </div>
+            <button type="button" onclick="openNovedadModal()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-sm">+ Novedad / Despacho</button>
+          </div>
         </div>
-        <div id="tablero-rapido-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        <!-- BARRA DE RESUMEN OPERATIVO DE FLOTA Y DOTACIÓN -->
+        <div id="rapido-resumen-bar" class="bg-slate-900 text-white px-3 py-2 rounded-xl shadow-sm border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]"></div>
+        <div id="tablero-rapido-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 items-start"></div>
+      </section>
+
+      <!-- VISTA 9: NOVEDADES Y DIRECTIVAS -->
+      <section id="view-directivas" class="hidden p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200/80">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex h-2.5 w-2.5 rounded-full bg-sky-500 animate-pulse"></span>
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-600">Consignas, Órdenes y Novedades de Guardia</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mt-1">Novedades y Directivas Vigentes</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Cargá directivas operativas, fijalas en la parte superior y copialas listas para Telegram.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="copyAllPinnedDirectivasTelegram()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 text-white hover:bg-sky-700 shadow-sm flex items-center gap-2">
+              <span>📌 Copiar Todas las Fijadas (Telegram)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Formulario Rápido de Directiva -->
+          <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+            <h3 id="dir-form-title" class="text-sm font-extrabold uppercase tracking-wider text-slate-800 border-b border-slate-100 pb-2">Nueva Directiva / Novedad</h3>
+            <form id="form-directiva" onsubmit="handleSaveDirectiva(event)" class="space-y-3.5">
+              <input type="hidden" id="dir-edit-id" />
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Título / Asunto *</label>
+                <input type="text" id="dir-titulo" required placeholder="Ej.: Alerta Meteorológica / Cobertura Estadio..." class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Prioridad *</label>
+                  <select id="dir-prioridad" class="w-full text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                    <option value="Normal">Normal</option>
+                    <option value="Alta">Alta</option>
+                    <option value="Urgente">Urgente</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Turno *</label>
+                  <select id="dir-turno" class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                    <option value="Turno 1">Turno 1</option>
+                    <option value="Turno 2">Turno 2</option>
+                    <option value="Turno 3">Turno 3</option>
+                    <option value="Todos los Turnos">Todos los Turnos</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Detalle Operativo *</label>
+                <textarea id="dir-detalle" rows="4" required placeholder="Escribí la consigna, alcance, horarios o instrucciones..." class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2"></textarea>
+              </div>
+              <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                <input type="checkbox" id="dir-fijada" checked class="rounded border-slate-300 text-blue-600" />
+                <span>📌 Fijar directiva arriba automáticamente</span>
+              </label>
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="resetDirectivaForm()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Limpiar</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-blue-600 text-white hover:bg-blue-700 shadow-sm">Guardar Directiva</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Lista de Tarjetas Ordenadas -->
+          <div class="lg:col-span-8 space-y-4">
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="setDirectivaFilter('all')" id="dir-filter-all" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white">Todas</button>
+                <button type="button" onclick="setDirectivaFilter('pinned')" id="dir-filter-pinned" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">📌 Solo Fijadas</button>
+                <button type="button" onclick="setDirectivaFilter('Urgente')" id="dir-filter-Urgente" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">🚨 Urgentes</button>
+              </div>
+              <input type="text" id="dir-search" oninput="renderDirectivas()" placeholder="Buscar directiva..." class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl min-w-[200px]" />
+            </div>
+
+            <div id="directivas-list-container" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 10: PUESTO COMANDO (SCI) -->
+      <section id="view-sci" class="hidden p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-5">
+        <!-- Cabecera Táctica del Incidente -->
+        <div class="bg-slate-900 text-white p-5 sm:p-6 rounded-2xl shadow-lg border border-slate-800 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="inline-flex h-2.5 w-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Sistema de Comando de Incidentes (SCI)</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-black tracking-tight mt-0.5">Puesto Comando en Escena</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="copySCITelegramReport()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white shadow-sm">
+                Copiar Parte SCI (Telegram)
+              </button>
+              <button type="button" onclick="exportSCIExcel()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-sm">
+                📊 Exportar Excel (.xlsx)
+              </button>
+              <button type="button" onclick="clearSCIScene()" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40">
+                Nuevo Incidente
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Carátula / Tipo de Incidente</label>
+              <input type="text" id="sci-caratula" oninput="saveSCIData()" placeholder="Ej.: Incendio en Depósito / Estructura" class="w-full text-sm font-bold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">QTH Exacto</label>
+              <input type="text" id="sci-qth" oninput="saveSCIData()" placeholder="Ej.: Av. Montes de Oca 1450" class="w-full text-sm font-bold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Comandante del Incidente (C.I.)</label>
+              <input type="text" id="sci-ci" oninput="saveSCIData()" placeholder="Ej.: Cmte. Gral. / Subcmte. ..." class="w-full text-sm font-bold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Canal / Frecuencia Táctica</label>
+              <input type="text" id="sci-canal" oninput="saveSCIData()" placeholder="Ej.: Canal 2 Operativo / Repetidora" class="w-full text-sm font-bold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+          </div>
+        </div>
+
+        <!-- KPIs en Vivo (Descuenta automáticamente los Retirados) -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <div class="bg-slate-900 text-white p-3.5 rounded-xl shadow-sm">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Efectivos en Escena</p>
+            <p id="sci-kpi-efectivos" class="text-2xl font-black text-amber-400 tabular-nums mt-0.5">0</p>
+          </div>
+          <div class="bg-blue-600 text-white p-3.5 rounded-xl shadow-sm">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-blue-100">Móviles Activos</p>
+            <p id="sci-kpi-moviles" class="text-2xl font-black tabular-nums mt-0.5">0</p>
+          </div>
+          <div class="bg-emerald-600 text-white p-3.5 rounded-xl shadow-sm">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-100">Autobombas</p>
+            <p id="sci-kpi-autobombas" class="text-2xl font-black tabular-nums mt-0.5">0</p>
+          </div>
+          <div class="bg-cyan-600 text-white p-3.5 rounded-xl shadow-sm">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-100">Cisternas</p>
+            <p id="sci-kpi-cisternas" class="text-2xl font-black tabular-nums mt-0.5">0</p>
+          </div>
+          <div class="bg-indigo-600 text-white p-3.5 rounded-xl shadow-sm">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-100">Hidroelevadores</p>
+            <p id="sci-kpi-hidros" class="text-2xl font-black tabular-nums mt-0.5">0</p>
+          </div>
+          <div class="bg-purple-600 text-white p-3.5 rounded-xl shadow-sm">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-purple-100">Apoyo / Rescate / Ext.</p>
+            <p id="sci-kpi-apoyo" class="text-2xl font-black tabular-nums mt-0.5">0</p>
+          </div>
+        </div>
+
+        <!-- Panel de Despacho Directo desde Flota o Apoyo Externo -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Despachar Unidad de Flota o Apoyo Externo</h3>
+          <form onsubmit="handleAddSCIResource(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+            <div class="lg:col-span-4">
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Recurso (Flota P/S-Reserva o Externo) *</label>
+              <select id="sci-recurso-select" onchange="onSCIResourceSelectChange()" class="w-full text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5"></select>
+            </div>
+            <div id="sci-externo-wrap" class="hidden lg:col-span-3">
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Identificación Apoyo Externo *</label>
+              <input type="text" id="sci-externo-nombre" placeholder="Ej.: SAME Móvil 14 / Policía / AySA" class="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Oficial a Cargo</label>
+              <input type="text" id="sci-oficial" placeholder="Jerarquía / Apellido" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            </div>
+            <div class="lg:col-span-1">
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Efectivos</label>
+              <input type="number" id="sci-efectivos" min="0" value="4" class="w-full text-xs font-extrabold text-center bg-slate-50 border border-slate-300 rounded-xl px-2 py-2.5" />
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Sector / Tarea</label>
+              <input type="text" id="sci-sector" placeholder="Ej.: Sector Alfa - Ataque" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Estado Táctico</label>
+              <select id="sci-estado-tactico" class="w-full text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5">
+                <option value="En Camino">En Camino</option>
+                <option value="Trabajando" selected>Trabajando</option>
+                <option value="Base Espera">Base Espera</option>
+                <option value="Relevo">Relevo</option>
+                <option value="Retirado">Retirado</option>
+              </select>
+            </div>
+            <div class="lg:col-span-1">
+              <button type="submit" class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
+                + Sumar
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tabla Operativa de Recursos en Escena -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900">Unidades y Recursos Asignados al Incidente</h3>
+            <span id="sci-table-count" class="text-xs font-bold text-slate-500">0 recursos</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-4">Hora Arribo</th>
+                  <th class="py-3 px-4">Interno / Recurso</th>
+                  <th class="py-3 px-4">Tipo</th>
+                  <th class="py-3 px-4">Dependencia / Institución</th>
+                  <th class="py-3 px-4">Oficial a Cargo</th>
+                  <th class="py-3 px-3 text-center">Efectivos</th>
+                  <th class="py-3 px-4">Sector / Tarea</th>
+                  <th class="py-3 px-4">Estado Táctico</th>
+                  <th class="py-3 px-4 text-right">Quitar</th>
+                </tr>
+              </thead>
+              <tbody id="sci-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+          <div id="sci-empty-state" class="py-12 px-6 text-center">
+            <p class="text-sm font-bold text-slate-700">No hay unidades despachadas en este incidente</p>
+            <p class="text-xs text-slate-500 mt-1">Seleccioná móviles operativos desde el desplegable superior o cargá apoyos externos.</p>
+          </div>
+        </div>
       </section>
 
     </main>
@@ -1007,13 +1346,14 @@
         </div>
         <div>
           <label for="nov-unidad" class="block text-xs font-bold uppercase text-slate-600 mb-1">Unidad / Interno *</label>
-          <select id="nov-unidad" required class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5"></select>
+          <select id="nov-unidad" onchange="renderNovDotacionCheckboxes()" required class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5"></select>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label for="nov-estado" class="block text-xs font-bold uppercase text-slate-600 mb-1">Nuevo Estado *</label>
             <select id="nov-estado" onchange="onEstadoNovedadChange()" required class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5">
-              <option value="En servicio">En servicio</option>
+              <option value="En servicio">En servicio (En base)</option>
+              <option value="En intervención (QTH)">En intervención / QTH (Despachado)</option>
               <option value="Reserva">Reserva</option>
               <option value="Fuera de servicio">Fuera de servicio</option>
               <option value="En taller">En taller</option>
@@ -1024,9 +1364,26 @@
             <label for="nov-disponible" class="block text-xs font-bold uppercase text-slate-600 mb-1">¿Queda Para Servicio?</label>
             <select id="nov-disponible" class="w-full text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5">
               <option value="true">SÍ — Disponible para servicio</option>
-              <option value="false">NO — No disponible / F/S</option>
+              <option value="false">NO — No disponible / F/S / En QTH</option>
             </select>
           </div>
+        </div>
+        <!-- DOTACIÓN DE SALIDA AL DESPACHAR UN MÓVIL -->
+        <div id="nov-dotacion-box" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-300 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-extrabold uppercase text-amber-900">🚒 Dotación de Salida al Incidente (QTH)</span>
+              <p id="nov-dotacion-estacion-label" class="text-[11px] font-semibold text-amber-800"></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="nov-dotacion-cant" class="text-[11px] font-extrabold text-amber-950">Cant. Dotación:</label>
+              <input type="number" id="nov-dotacion-cant" min="0" placeholder="Ej. 4" class="w-16 text-xs font-black text-center bg-white border border-amber-300 rounded-lg px-2 py-1 text-slate-900" />
+              <button type="button" onclick="toggleAllNovDotacion(true)" class="px-2 py-1 rounded text-[10px] font-bold bg-amber-200/80 text-amber-950 hover:bg-amber-300">Todos</button>
+              <button type="button" onclick="toggleAllNovDotacion(false)" class="px-2 py-1 rounded text-[10px] font-bold bg-white text-slate-700 border border-amber-200 hover:bg-amber-100">Ninguno</button>
+            </div>
+          </div>
+          <div id="nov-dotacion-list" class="max-h-36 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-white/80 p-2 rounded-lg border border-amber-200"></div>
+          <p class="text-[11px] text-amber-800">Indicá la <strong>cantidad de dotación</strong> o tildá los efectivos que salen; volverán a <strong>🟢 Disponible en Base</strong> cuando el móvil regrese a <em>En servicio</em>.</p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -1514,6 +1871,107 @@
     </div>
   </div>
 
+  <!-- MODAL GESTIÓN DE GUARDIA POR ESTACIÓN (TABLERO RÁPIDO) -->
+  <div id="modal-guardia-estacion" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Dotación de Guardia en Base</span>
+          <h3 id="modal-ge-title" class="text-base font-extrabold">ESTACIÓN</h3>
+        </div>
+        <button type="button" onclick="closeGuardiaEstacionModal()" class="text-slate-400 hover:text-white text-base font-bold">✕</button>
+      </div>
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="ge-estacion-key" />
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="p-2 rounded-xl bg-sky-50 border border-sky-200">
+            <div id="ge-count-total" class="text-lg font-extrabold text-sky-800">0</div>
+            <div class="text-[11px] font-bold text-sky-900">👮 Dotación Guardia</div>
+          </div>
+          <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div id="ge-count-disp" class="text-lg font-extrabold text-emerald-700">0</div>
+            <div class="text-[11px] font-bold text-emerald-800">🟢 En Base (Retén)</div>
+          </div>
+          <div class="p-2 rounded-xl bg-amber-50 border border-amber-200">
+            <div id="ge-count-qth" class="text-lg font-extrabold text-amber-700">0</div>
+            <div class="text-[11px] font-bold text-amber-800">🟠 En QTH</div>
+          </div>
+          <div class="p-2 rounded-xl bg-slate-100 border border-slate-200">
+            <div id="ge-count-franco" class="text-lg font-extrabold text-slate-700">0</div>
+            <div class="text-[11px] font-bold text-slate-600">⚪ Franco / Lic.</div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold uppercase text-sky-950">🔢 Cantidad Total de Dotación de Guardia</div>
+            <p class="text-[11px] text-sky-800">Cargá el número directo si no tenés los nombres, o sumá la nómina abajo.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" id="ge-manual-dotacion" min="0" placeholder="0" class="w-20 text-sm font-black text-center bg-white border border-sky-300 rounded-xl px-2.5 py-1.5 text-slate-900" />
+            <button type="button" onclick="saveManualDotacionEstacion()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sky-700 text-white hover:bg-sky-800 shadow-xs">Fijar Dotación</button>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="ge-bulk-input" class="text-xs font-extrabold uppercase text-slate-700">Cargar o Pegar Efectivos de Guardia (1 por línea)</label>
+            <select id="ge-default-estado" class="text-xs font-bold bg-white border border-slate-300 rounded-lg px-2.5 py-1">
+              <option value="disponible">🟢 Disponible en Estación</option>
+              <option value="qth">🟠 En Intervención / QTH</option>
+              <option value="franco">⚪ Franco / Licencia / Comisionado</option>
+            </select>
+          </div>
+          <textarea id="ge-bulk-input" rows="3" placeholder="Pegá desde el parte o Excel (1 por línea):&#10;Of. Ayte. Pérez Juan&#10;Sgto. López Martín&#10;Bbo. Gómez Lucas" class="w-full text-xs font-medium bg-white border border-slate-300 rounded-xl px-3 py-2"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="clearStationGuardia()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100">Vaciar Guardia</button>
+            <button type="button" onclick="addBulkGuardiaEstacion()" class="px-4 py-1.5 rounded-lg text-xs font-extrabold bg-blue-600 text-white hover:bg-blue-700 shadow-sm">+ Agregar a Estación</button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase text-slate-700">Nómina de Guardia Cargada</span>
+            <span class="text-[11px] text-slate-500">Cambiá el estado directamente o despachá desde un móvil</span>
+          </div>
+          <div id="ge-list-container" class="space-y-1.5 max-h-64 overflow-y-auto"></div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeGuardiaEstacionModal()" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white hover:bg-slate-800">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL INSPECCIÓN RÁPIDA DE DOTACIÓN EN QTH / RETORNO A BASE -->
+  <div id="modal-qth-detalle" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-3.5 bg-amber-600 text-white flex items-center justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-100">Móvil en Intervención / Puesto Comando</span>
+          <h3 id="qth-det-title" class="text-base font-extrabold">MÓVIL</h3>
+        </div>
+        <button type="button" onclick="closeQthDetalleModal()" class="text-amber-100 hover:text-white font-bold">✕</button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <input type="hidden" id="qth-det-unit-id" />
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1">
+          <div class="font-extrabold text-amber-950">Estación: <span id="qth-det-estacion" class="font-semibold"></span></div>
+          <div class="font-extrabold text-amber-950">QTH / Incidente: <span id="qth-det-motivo" class="font-semibold"></span></div>
+          <div class="font-extrabold text-amber-950">Retén disponible en base: <span id="qth-det-reten" class="font-extrabold text-emerald-700"></span></div>
+        </div>
+        <div>
+          <span class="block text-xs font-extrabold uppercase text-slate-700 mb-1.5">Dotación Asignada al Móvil</span>
+          <div id="qth-det-dotacion" class="space-y-1 max-h-48 overflow-y-auto"></div>
+        </div>
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="editQthNovedadFromModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-800 hover:bg-slate-200">Editar Novedad / Dotación</button>
+          <button type="button" onclick="returnUnitToBaseNow()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm">✅ Regresó a Base (Liberar Dotación)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-sm font-medium">
     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
     <span id="toast-message">Acción realizada con éxito</span>
@@ -1629,6 +2087,7 @@
             personalList: snapshotData.personalList || [],
             serviciosList: snapshotData.serviciosList || [],
             guardiaJefesByDate: snapshotData.guardiaJefesByDate || {},
+            guardiaEstaciones: snapshotData.guardiaEstaciones || {},
             updatedAt: new Date().toISOString()
           }, { merge: true });
         } catch (err) {
@@ -1671,7 +2130,7 @@
         unsubscribeRoom = onSnapshot(getRoomDocRef(activeRoomId), (docSnap) => {
           if (docSnap.exists()) {
             const remoteData = docSnap.data();
-            if (Array.isArray(remoteData.units) || Array.isArray(remoteData.novedades) || Array.isArray(remoteData.materiales) || Array.isArray(remoteData.personalList) || Array.isArray(remoteData.serviciosList)) {
+            if (Array.isArray(remoteData.units) || Array.isArray(remoteData.novedades) || Array.isArray(remoteData.materiales) || Array.isArray(remoteData.personalList) || Array.isArray(remoteData.serviciosList) || (remoteData.guardiaEstaciones && typeof remoteData.guardiaEstaciones === 'object')) {
               isApplyingRemoteSnapshot = true;
               window.applyRemoteFlotaData(remoteData);
               isApplyingRemoteSnapshot = false;
@@ -1725,7 +2184,10 @@
       PERSONAL: 'cob_flota_personal_v1',
       SERVICIOS: 'cob_flota_servicios_v1',
       JEFES: 'cob_flota_jefes_v1',
-      UNIT_ORDER: 'cob_flota_unit_order_v1'
+      UNIT_ORDER: 'cob_flota_unit_order_v1',
+      DIRECTIVAS: 'cob_flota_directivas_v1',
+      SCI: 'cob_flota_sci_v1',
+      GUARDIA_ESTACIONES: 'cob_flota_guardia_estaciones_v1'
     };
 
     const AVAILABLE_STATES = ['En servicio', 'Reserva'];
@@ -1738,6 +2200,10 @@
     let serviciosList = [];
     let guardiaJefesByDate = {};
     let unitCustomOrder = {};
+    let directivasList = [];
+    let sciState = { caratula: '', qth: '', ci: '', canal: '', recursos: [] };
+    let guardiaEstaciones = {};
+    let tableroZoneFilter = 'all';
     let currentDispFilter = 'all';
     let personalCatFilter = 'all';
     let serviciosCatFilter = 'all';
@@ -1749,18 +2215,34 @@
     let pendingConfirmCallback = null;
 
     function getFlotaStateSnapshot() {
-      return { units, novedades, materiales, personalList, serviciosList, guardiaJefesByDate, unitCustomOrder };
+      return { units, novedades, materiales, personalList, serviciosList, guardiaJefesByDate, unitCustomOrder, directivasList, sciState, guardiaEstaciones };
+    }
+
+    function sanitizeUnitsList(rawList) {
+      return rawList
+        .map(u => ({
+          ...u,
+          interno: cleanImportedText(u.interno),
+          base: normalizeBaseName(u.base)
+        }))
+        .filter(u => !isStrayUnitHeader(u.interno));
     }
 
     function applyRemoteFlotaData(remoteData) {
-      if (Array.isArray(remoteData.units)) units = remoteData.units.map(u => ({ ...u, base: normalizeBaseName(u.base) }));
+      if (Array.isArray(remoteData.units)) units = sanitizeUnitsList(remoteData.units);
       if (Array.isArray(remoteData.novedades)) novedades = remoteData.novedades;
       if (Array.isArray(remoteData.materiales)) materiales = remoteData.materiales;
       if (Array.isArray(remoteData.personalList)) personalList = remoteData.personalList;
       if (Array.isArray(remoteData.serviciosList)) serviciosList = remoteData.serviciosList;
       if (remoteData.guardiaJefesByDate && typeof remoteData.guardiaJefesByDate === 'object') guardiaJefesByDate = remoteData.guardiaJefesByDate;
       if (remoteData.unitCustomOrder && typeof remoteData.unitCustomOrder === 'object') unitCustomOrder = remoteData.unitCustomOrder;
+      if (Array.isArray(remoteData.directivasList)) directivasList = remoteData.directivasList;
+      if (remoteData.sciState && typeof remoteData.sciState === 'object') sciState = remoteData.sciState;
+      if (remoteData.guardiaEstaciones && typeof remoteData.guardiaEstaciones === 'object') guardiaEstaciones = remoteData.guardiaEstaciones;
+      localStorage.setItem(STORAGE_KEYS.GUARDIA_ESTACIONES, JSON.stringify(guardiaEstaciones));
 
+      localStorage.setItem(STORAGE_KEYS.DIRECTIVAS, JSON.stringify(directivasList));
+      localStorage.setItem(STORAGE_KEYS.SCI, JSON.stringify(sciState));
       localStorage.setItem(STORAGE_KEYS.UNITS, JSON.stringify(units));
       localStorage.setItem(STORAGE_KEYS.NOVEDADES, JSON.stringify(novedades));
       localStorage.setItem(STORAGE_KEYS.MATERIALES, JSON.stringify(materiales));
@@ -1768,6 +2250,9 @@
       localStorage.setItem(STORAGE_KEYS.SERVICIOS, JSON.stringify(serviciosList));
       localStorage.setItem(STORAGE_KEYS.JEFES, JSON.stringify(guardiaJefesByDate));
       localStorage.setItem(STORAGE_KEYS.UNIT_ORDER, JSON.stringify(unitCustomOrder));
+      localStorage.setItem(STORAGE_KEYS.GUARDIA_ESTACIONES, JSON.stringify(guardiaEstaciones));
+      localStorage.setItem(STORAGE_KEYS.DIRECTIVAS, JSON.stringify(directivasList));
+      localStorage.setItem(STORAGE_KEYS.SCI, JSON.stringify(sciState));
 
       populateUnitSelects();
       renderTableroVisual();
@@ -1778,6 +2263,8 @@
       renderMateriales();
       renderPersonal();
       renderServicios();
+      if (typeof renderDirectivas === 'function') renderDirectivas();
+      if (typeof renderSCI === 'function') renderSCI();
       if (typeof renderBuscador === 'function') renderBuscador();
     }
 
@@ -1872,7 +2359,7 @@
       const storedUnitOrder = localStorage.getItem(STORAGE_KEYS.UNIT_ORDER);
 
       if (storedUnits && storedNovedades) {
-        units = JSON.parse(storedUnits).map(u => ({ ...u, base: normalizeBaseName(u.base) }));
+        units = sanitizeUnitsList(JSON.parse(storedUnits));
         novedades = JSON.parse(storedNovedades);
         materiales = storedMateriales ? JSON.parse(storedMateriales) : [];
       } else {
@@ -1898,6 +2385,18 @@
       } catch (e) {
         unitCustomOrder = {};
       }
+      try {
+        const stDir = localStorage.getItem(STORAGE_KEYS.DIRECTIVAS);
+        directivasList = stDir ? JSON.parse(stDir) : [];
+      } catch (e) { directivasList = []; }
+      try {
+        const stSci = localStorage.getItem(STORAGE_KEYS.SCI);
+        sciState = stSci ? JSON.parse(stSci) : { caratula: '', qth: '', ci: '', canal: '', recursos: [] };
+      } catch (e) { sciState = { caratula: '', qth: '', ci: '', canal: '', recursos: [] }; }
+      try {
+        const stGe = localStorage.getItem(STORAGE_KEYS.GUARDIA_ESTACIONES);
+        guardiaEstaciones = stGe ? JSON.parse(stGe) : {};
+      } catch (e) { guardiaEstaciones = {}; }
 
       saveData(false);
       if (typeof window.renderBuscador === 'function') window.renderBuscador();
@@ -1924,6 +2423,24 @@
       if (syncCloud && typeof window.pushCloudState === 'function') {
         window.pushCloudState(getFlotaStateSnapshot());
       }
+    }
+
+    function cleanImportedText(val) {
+      return String(val || '')
+        .replace(/"{2,}/g, '"')
+        .replace(/^"+|"+$/g, '')
+        .replace(/[“”]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function isStrayUnitHeader(interno) {
+      const u = cleanImportedText(interno).toUpperCase();
+      if (!u) return true;
+      if (/^(DESTACAMENTO|ESTACION|ESTACIÓN|DTO\.?|DEPENDENCIA|TOTAL|AUTOBOMBA|CISTERNA|HIDROELEVADOR|CUATRI|TRIFASICO\/MONOFASICO)\b/.test(u)) {
+        return true;
+      }
+      return false;
     }
 
     function normalizeBaseName(rawBase) {
@@ -2040,6 +2557,7 @@
     function getStatusBadgeHTML(estado) {
       const styles = {
         'En servicio': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'En intervención (QTH)': 'bg-amber-100 text-amber-900 border-amber-300',
         'Reserva': 'bg-teal-50 text-teal-700 border-teal-200',
         'Fuera de servicio': 'bg-rose-50 text-rose-700 border-rose-200',
         'En taller': 'bg-amber-50 text-amber-800 border-amber-200',
@@ -2054,19 +2572,22 @@
     }
 
     function switchTab(tabName) {
-      ['tablero', 'buscador', 'panel', 'historial', 'unidades', 'materiales', 'personal', 'servicios', 'rapido', 'sincronizacion'].forEach(v => {
+      ['tablero', 'sci', 'directivas', 'buscador', 'panel', 'historial', 'unidades', 'materiales', 'personal', 'servicios', 'rapido', 'sincronizacion'].forEach(v => {
         const viewEl = document.getElementById(`view-${v}`);
         const navEl = document.getElementById(`nav-${v}`);
         if (!viewEl || !navEl) return;
         if (v === tabName) {
           viewEl.classList.remove('hidden');
-          navEl.className = 'nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-semibold transition-all bg-blue-600 text-white shadow-md shadow-blue-600/20';
+          navEl.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-blue-600 text-white shadow-md shadow-blue-600/20';
         } else {
           viewEl.classList.add('hidden');
-          navEl.className = 'nav-btn shrink-0 lg:w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all';
+          navEl.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all';
         }
       });
+      closeMobileSidebar();
       if (tabName === 'tablero') renderTableroVisual();
+      if (tabName === 'sci') renderSCI();
+      if (tabName === 'directivas') renderDirectivas();
       if (tabName === 'buscador') renderBuscador();
       if (tabName === 'panel') renderPanel();
       if (tabName === 'historial') { populateUnitSelects(); renderHistorial(); }
@@ -2504,6 +3025,143 @@
       showToast('Orden automático restaurado');
     }
 
+    function toggleSidebarCollapse() {
+      const aside = document.getElementById('app-sidebar');
+      const btn = document.getElementById('btn-sidebar-collapse');
+      if (!aside) return;
+      const collapsed = aside.classList.toggle('sidebar-collapsed');
+      if (btn) btn.textContent = collapsed ? '▶' : '◀';
+    }
+
+    function openMobileSidebar() {
+      const aside = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('mobile-sidebar-backdrop');
+      if (aside) aside.classList.remove('-translate-x-full');
+      if (backdrop) backdrop.classList.remove('hidden');
+    }
+
+    function closeMobileSidebar() {
+      const aside = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('mobile-sidebar-backdrop');
+      if (aside) aside.classList.add('-translate-x-full');
+      if (backdrop) backdrop.classList.add('hidden');
+    }
+
+    function setTableroZoneFilter(zoneName) {
+      tableroZoneFilter = zoneName;
+      document.querySelectorAll('.zfilter-btn').forEach(btn => {
+        const z = btn.getAttribute('data-zfilter');
+        const active = z === zoneName;
+        if (btn.closest('#mobile-zone-quickbar')) {
+          btn.className = active
+            ? 'zfilter-btn shrink-0 px-2.5 py-1 rounded-lg bg-blue-600 text-white'
+            : 'zfilter-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700';
+        } else {
+          btn.className = active
+            ? 'zfilter-btn px-2.5 py-1 rounded-lg text-xs font-extrabold bg-blue-600 text-white transition-all'
+            : 'zfilter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-all';
+        }
+      });
+      renderTableroVisual();
+    }
+
+    function getZonaOperativaInfo(baseName) {
+      const b = normalizeBaseName(baseName).toUpperCase();
+      // Zona I: Estaciones I, II, III y sus destacamentos (Pompeya, Boca)
+      if (/ESTACION I(\s|$|")|ESTACION II(\s|$|")|ESTACION III(\s|$|")|POMPEYA|BOCA/.test(b)) {
+        return {
+          key: 'ZONA I',
+          label: 'ZONA I',
+          rank: 1,
+          borderTop: 'border-t-4 border-t-blue-600',
+          stickyBg: 'bg-blue-950/95 border-blue-700 text-white',
+          badgeCls: 'bg-blue-500/30 text-blue-200'
+        };
+      }
+      // Zona II: Estaciones IV, V, VI y sus destacamentos (Miserere, Retiro, Urquiza, Saavedra, Palermo, Chacarita)
+      if (/ESTACION IV(\s|$|")|ESTACION V(\s|$|")|ESTACION VI(\s|$|")|MISERERE|RETIRO|URQUIZA|SAAVEDRA|PALERMO|CHACARITA/.test(b) && !/BRIGADA|EMERGENCIAS ESPECIALES/.test(b)) {
+        return {
+          key: 'ZONA II',
+          label: 'ZONA II',
+          rank: 2,
+          borderTop: 'border-t-4 border-t-emerald-600',
+          stickyBg: 'bg-emerald-950/95 border-emerald-700 text-white',
+          badgeCls: 'bg-emerald-500/30 text-emerald-200'
+        };
+      }
+      // Zona III: Estaciones VII, VIII, IX, X, XI y sus destacamentos (Caballito, Velez Sarsfield)
+      if (/ESTACION VII(\s|$|")|ESTACION VIII(\s|$|")|ESTACION IX(\s|$|")|ESTACION X(\s|$|")|ESTACION XI(\s|$|")|CABALLITO|VELEZ/.test(b) && !/G\.E\.R\.|GER/.test(b)) {
+        return {
+          key: 'ZONA III',
+          label: 'ZONA III',
+          rank: 3,
+          borderTop: 'border-t-4 border-t-amber-500',
+          stickyBg: 'bg-amber-950/95 border-amber-700 text-white',
+          badgeCls: 'bg-amber-500/30 text-amber-200'
+        };
+      }
+      // Especiales: GER, BEE, K9, BEFER, OCOB, URIP, Flota, Forense, Siniestros, Unidad Médica, etc.
+      return {
+        key: 'ESPECIALES',
+        label: 'ESPECIALES Y DIRECCIONES',
+        rank: 4,
+        borderTop: 'border-t-4 border-t-purple-600',
+        stickyBg: 'bg-purple-950/95 border-purple-700 text-white',
+        badgeCls: 'bg-purple-500/30 text-purple-200'
+      };
+    }
+
+    function isDestacamentoDependency(baseName) {
+      const b = normalizeBaseName(baseName).toUpperCase();
+      return /^(DTO\.|DESTACAMENTO)\b/.test(b);
+    }
+
+    function getCleanDisplayDependencyName(baseName) {
+      const full = normalizeBaseName(baseName);
+      const u = full.toUpperCase();
+      const mapClean = {
+        'ESTACION I "PUERTO MADERO"': 'ESTACIÓN I "PTO. MADERO"',
+        'ESTACION II "PATRICIOS"': 'ESTACIÓN II "PATRICIOS"',
+        'ESTACION III "BARRACAS"': 'ESTACIÓN III "BARRACAS"',
+        'ESTACION IV "RECOLETA"': 'ESTACIÓN IV "RECOLETA"',
+        'ESTACION V "CMTE. GRAL. VAZQUEZ"': 'ESTACIÓN V "A. VÁZQUEZ"',
+        'ESTACION VI "CRIO. MAYOR FIRMA PAZ"': 'ESTACIÓN VI "MC FIRMAPAZ"',
+        'ESTACION VII "FLORES"': 'ESTACIÓN VII "FLORES"',
+        'ESTACION VIII "NUEVA CHICAGO"': 'ESTACIÓN VIII "NVA. CHICAGO"',
+        'ESTACION IX "VERSAILLES"': 'ESTACIÓN IX "VERSAILLES"',
+        'ESTACION X "LUGANO"': 'ESTACIÓN X "LUGANO"',
+        'ESTACION XI "ALBARIÑO"': 'ESTACIÓN XI "ALBARIÑO"',
+        'DTO. POMPEYA': 'DTO. POMPEYA',
+        'DTO. BOCA': 'DTO. BOCA',
+        'DTO. RETIRO': 'DTO. RETIRO',
+        'DTO. MISERERE': 'DTO. MISERERE',
+        'DTO. URQUIZA': 'DTO. URQUIZA',
+        'DTO. SAAVEDRA': 'DTO. SAAVEDRA',
+        'DTO. PALERMO': 'DTO. PALERMO',
+        'DTO. CHACARITA': 'DTO. CHACARITA',
+        'DTO. VELEZ SARSFIELD': 'DTO. VÉLEZ SÁRSFIELD',
+        'DESTACAMENTO CABALLITO': 'DTO. CABALLITO',
+        'DESTACAMENTO GER 3 "RIT"': 'DTO. G.E.R. 3 "RIT"',
+        'DESTACAMENTO URQUIZA BRIGADA DE EMERGENCIAS ESPECIALES': 'DTO. URQUIZA (B.E.E.)',
+        'ESTACION BRIGADA DE EMERGENCIAS ESPECIALES': 'ESTACIÓN B.E.E.',
+        'DESTACAMENTO SISTEMA DE ASISTENCIA CRITICA': 'DTO. S.A.C.',
+        'ESTACION K9 BUSQUEDA Y RESCATE': 'ESTACIÓN K9',
+        'OFICINA COORDINACION Y CONTROL DE FLOTA': 'CONTROL DE FLOTA',
+        'OFICINA DE TRANSPORTE FORENSE': 'TRANSPORTE FORENSE',
+        'OFICINA DE SINIESTROS': 'OF. SINIESTROS',
+        'BRIGADA DE EMERGENCIAS ESPECIALES': 'B.E.E.'
+      };
+      if (mapClean[u]) return mapClean[u];
+      return full
+        .replace(/^DESTACAMENTO\s+/i, 'DTO. ')
+        .replace(/^ESTACION\s+/i, 'ESTACIÓN ');
+    }
+
+    function isHeavyFireUnit(tipo) {
+      const t = String(tipo || '').toUpperCase();
+      return t.includes('AUTOBOMBA') || t.includes('CISTERNA') || t.includes('HIDROELEVADOR') || t.includes('HID');
+    }
+
     function renderTableroVisual() {
       const dateInputEl = document.getElementById('tablero-date') || document.getElementById('panel-date');
       const selectedDate = (dateInputEl && dateInputEl.value) ? dateInputEl.value : getLocalDateString(new Date());
@@ -2549,7 +3207,7 @@
         const sel = tableroSelectedGroup === g.name
           ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
           : (g.noDisp > 0 ? 'bg-rose-50/70 text-slate-900 border-rose-200 hover:bg-rose-100/70' : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100');
-        const shortName = g.name.replace(/^ESTACION\s+/i, 'EST. ').replace(/"[^"]+"/g, '').trim() || g.name;
+        const shortName = getCleanDisplayDependencyName(g.name);
         return `<button type="button" data-group="${escapeHTML(g.name)}" onclick="toggleTableroGroup(this.dataset.group)" title="${escapeHTML(g.name)}" class="shrink-0 px-2.5 py-1 rounded-lg border text-xs font-bold transition-all flex items-center gap-1.5 ${sel}">
           <span>${escapeHTML(shortName)}</span>
           <span class="font-mono text-[11px] opacity-90">${g.disp}/${g.total}</span>
@@ -2557,8 +3215,12 @@
         </button>`;
       }).join('');
 
-      const visibleGroups = tableroSelectedGroup === 'all' ? sortedGroups : sortedGroups.filter(g => g.name === tableroSelectedGroup);
-      document.getElementById('tablero-estaciones-container').innerHTML = visibleGroups.map(g => {
+      let visibleGroups = tableroSelectedGroup === 'all' ? sortedGroups : sortedGroups.filter(g => g.name === tableroSelectedGroup);
+      if (tableroGroupBy === 'base' && tableroZoneFilter !== 'all') {
+        visibleGroups = visibleGroups.filter(g => getZonaOperativaInfo(g.name).key === tableroZoneFilter);
+      }
+
+      const renderStationCard = (g) => {
         const containerKey = `tablero:${tableroGroupBy}:${g.name}`;
         const orderedItems = getOrderedUnitsForContainer(
           containerKey,
@@ -2571,7 +3233,9 @@
           if (tableroModeFilter === 'ok-only' && !status.disponible) return false;
           if (tableroModeFilter === 'mov-only' && !status.isTodayMovement) return false;
           if (q) {
-            const hay = `${unit.interno} ${unit.patente || ''} ${unit.tipo} ${normalizeBaseName(unit.base)} ${status.estado} ${status.motivo}`.toLowerCase();
+            const pStatsForSearch = getStationGuardiaStats(unit.base);
+            const persHay = pStatsForSearch.list.map(p => `${p.nombre || ''} ${p.rol || ''}`).join(' ');
+            const hay = `${unit.interno} ${unit.patente || ''} ${unit.tipo} ${normalizeBaseName(unit.base)} ${status.estado} ${status.motivo} ${persHay}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
@@ -2581,35 +3245,59 @@
         const isCollapsed = collapsedGroups.has(g.name);
         const safeGroupAttr = escapeHTML(g.name);
         const safeContainerAttr = escapeHTML(containerKey);
+        const zInfo = getZonaOperativaInfo(g.name);
+        const isDto = tableroGroupBy === 'base' && isDestacamentoDependency(g.name);
+        const cleanTitle = tableroGroupBy === 'base' ? getCleanDisplayDependencyName(g.name) : g.name;
+
+        const headerClasses = isDto
+          ? 'px-3 py-1.5 bg-slate-700 text-slate-100 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-slate-600'
+          : `px-3.5 py-2 bg-slate-900 text-white flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-slate-800 ${tableroGroupBy === 'base' ? zInfo.borderTop : ''}`;
+
+        const titleClasses = isDto
+          ? 'text-[11px] font-semibold uppercase tracking-wide text-slate-200'
+          : 'text-xs font-extrabold uppercase tracking-tight text-white';
+
+        const cardWrapperClasses = isDto
+          ? 'ml-3 lg:ml-4 bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden'
+          : 'bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden';
 
         if (tableroDensity === 'compact') {
+          let prevWasHeavy = null;
           const compactRows = filtered.map(({ unit, status }) => {
-            let rowBg = 'bg-white hover:bg-emerald-50/50';
-            let dotCls = 'bg-emerald-500';
-            let stShort = 'SERV.';
-            let stBadge = 'bg-emerald-100 text-emerald-800';
+            const heavyNow = isHeavyFireUnit(unit.tipo);
+            const needsDivider = prevWasHeavy === true && heavyNow === false;
+            prevWasHeavy = heavyNow;
+
+            let rowBg = 'chip-ps-gradient hover:brightness-95';
+            let dotCls = 'bg-emerald-600';
+            let stShort = 'P/S';
+            let stBadge = 'bg-emerald-600 text-white';
             if (status.estado === 'Reserva') {
-              rowBg = 'bg-teal-50/40 hover:bg-teal-50';
-              dotCls = 'bg-teal-500';
-              stShort = 'RES.';
-              stBadge = 'bg-teal-100 text-teal-800';
+              rowBg = 'chip-res-gradient hover:brightness-95';
+              dotCls = 'bg-teal-600';
+              stShort = 'RES';
+              stBadge = 'bg-teal-600 text-white';
             } else if (status.estado === 'En taller' || status.estado === 'Mantenimiento preventivo') {
-              rowBg = 'bg-amber-50/70 hover:bg-amber-100/70';
+              rowBg = 'chip-taller-gradient hover:brightness-95';
               dotCls = 'bg-amber-500';
               stShort = 'TALLER';
-              stBadge = 'bg-amber-400 text-slate-950';
+              stBadge = 'bg-amber-500 text-slate-950';
             } else if (!status.disponible) {
-              rowBg = 'bg-rose-50/80 hover:bg-rose-100/70';
+              rowBg = 'chip-fs-gradient hover:brightness-95';
               dotCls = 'bg-rose-600';
               stShort = 'F/S';
               stBadge = 'bg-rose-600 text-white';
             }
 
             const subInfo = tableroGroupBy === 'tipo'
-              ? normalizeBaseName(unit.base).replace(/^ESTACION\s+/i, 'EST. ')
+              ? getCleanDisplayDependencyName(unit.base)
               : unit.tipo;
 
-            return `<div draggable="true"
+            const dividerHTML = needsDivider
+              ? '<div class="border-t-2 border-slate-300/90 dark:border-slate-600"></div>'
+              : '';
+
+            return `${dividerHTML}<div draggable="true"
               data-unit-id="${unit.id}"
               data-container-key="${safeContainerAttr}"
               data-group-name="${safeGroupAttr}"
@@ -2617,40 +3305,48 @@
               ondragend="handleUnitDragEnd(event)"
               ondragover="handleUnitDragOver(event, '${unit.id}', this.dataset.containerKey, false)"
               ondrop="handleUnitDrop(event, '${unit.id}', this.dataset.containerKey, 'tablero', this.dataset.groupName, false)"
-              class="unit-draggable px-3 py-2 flex items-center justify-between gap-2 ${rowBg} transition-colors">
-              <div onclick="openNovedadModal('${unit.id}')" class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
-                <span title="Arrastrar unidad" class="text-slate-400 hover:text-slate-600 text-xs font-bold select-none shrink-0">⋮⋮</span>
+              class="unit-draggable px-2.5 py-1.5 flex items-center justify-between gap-1.5 ${rowBg} transition-all">
+              <div onclick="openNovedadModal('${unit.id}')" class="flex items-center gap-1.5 min-w-0 flex-1 cursor-pointer">
+                <span title="Arrastrar unidad" class="text-slate-400 hover:text-slate-600 text-[11px] font-bold select-none shrink-0">⋮⋮</span>
                 <span class="w-2 h-2 rounded-full shrink-0 ${dotCls}"></span>
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-xs font-black text-slate-900 truncate">${escapeHTML(unit.interno)}</span>
-                    <span class="text-[11px] font-medium text-slate-500 truncate">· ${escapeHTML(subInfo)}</span>
+                  <div class="flex items-center gap-1.5 leading-tight">
+                    <span class="text-xs font-black text-slate-900 shrink-0">${escapeHTML(unit.interno)}</span>
+                    <span class="text-[11px] font-medium text-slate-600 truncate">· ${escapeHTML(subInfo)}</span>
                   </div>
-                  ${!status.disponible && status.motivo ? `<p class="text-[11px] font-semibold text-rose-700 truncate">${escapeHTML(status.motivo)}</p>` : ''}
+                  ${!status.disponible && status.motivo ? `<p class="text-[10px] font-bold text-rose-700 truncate leading-tight mt-0.5">${escapeHTML(status.motivo)}</p>` : ''}
                 </div>
               </div>
 
               <div class="flex items-center gap-1 shrink-0">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${stBadge}">${stShort}</span>
-                ${status.estado !== 'En servicio' ? `<button type="button" onclick="quickChangeUnitStatus('${unit.id}', 'En servicio')" title="En Servicio" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600/15 hover:bg-emerald-600 text-emerald-900 hover:text-white">✓</button>` : ''}
-                ${status.estado !== 'Reserva' ? `<button type="button" onclick="quickChangeUnitStatus('${unit.id}', 'Reserva')" title="Pasar a Reserva" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-600/15 hover:bg-teal-600 text-teal-900 hover:text-white">R</button>` : ''}
-                ${status.disponible ? `<button type="button" onclick="quickChangeUnitStatus('${unit.id}', 'Fuera de servicio')" title="Marcar Fuera de Servicio" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-600/15 hover:bg-rose-600 text-rose-900 hover:text-white">F/S</button>` : ''}
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-black ${stBadge}">${stShort}</span>
+                ${status.estado !== 'En servicio' ? `<button type="button" onclick="quickChangeUnitStatus('${unit.id}', 'En servicio')" title="Para Servicio" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600/20 hover:bg-emerald-600 text-emerald-950 hover:text-white">✓</button>` : ''}
+                ${status.estado !== 'Reserva' ? `<button type="button" onclick="quickChangeUnitStatus('${unit.id}', 'Reserva')" title="Pasar a Reserva" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-600/20 hover:bg-teal-600 text-teal-950 hover:text-white">R</button>` : ''}
+                ${status.disponible ? `<button type="button" onclick="quickChangeUnitStatus('${unit.id}', 'Fuera de servicio')" title="Marcar Fuera de Servicio" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-600/20 hover:bg-rose-600 text-rose-950 hover:text-white">F/S</button>` : ''}
               </div>
             </div>`;
           }).join('');
 
-          return `<div class="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
-            <div data-group="${escapeHTML(g.name)}" onclick="toggleCollapseGroup(this.dataset.group)" class="px-3.5 py-2 bg-slate-900 text-white flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-slate-800">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-[10px] text-slate-400">${isCollapsed ? '▶' : '▼'}</span>
-                <h4 class="text-xs font-extrabold uppercase truncate" title="${escapeHTML(g.name)}">${escapeHTML(g.name)}</h4>
+          const pStatsCard = tableroGroupBy === 'base' ? getStationGuardiaStats(g.name) : null;
+        const cardPairs = filtered.map(({ unit, status }) => ({ unit, st: status }));
+        const dropdownCompactHTML = (!isCollapsed && tableroGroupBy === 'base' && pStatsCard)
+          ? `<div class="px-2.5 pb-2 pt-1 bg-slate-50/70 border-t border-slate-200/80">${buildEstacionPersonalDropdownHTML(g.name, cardPairs, pStatsCard)}</div>`
+          : '';
+
+        return `<div class="${cardWrapperClasses}">
+            <div data-group="${escapeHTML(g.name)}" onclick="toggleCollapseGroup(this.dataset.group)" title="${escapeHTML(g.name)}" class="${headerClasses}">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[10px] opacity-75 shrink-0">${isCollapsed ? '▶' : '▼'}</span>
+                ${isDto ? '<span class="text-slate-300 font-bold text-xs shrink-0">↳</span>' : ''}
+                <h4 class="${titleClasses} leading-snug">${escapeHTML(cleanTitle)}</h4>
               </div>
-              <div class="flex items-center gap-1.5 text-[11px] font-bold shrink-0">
-                <span class="px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300">${g.disp}/${g.total}</span>
+              <div class="flex items-center gap-1 text-[11px] font-bold shrink-0">
+                ${pStatsCard ? `<span title="Dotación de guardia: ${pStatsCard.totalDotacion} (${pStatsCard.disp} Base · ${pStatsCard.qth} QTH)" class="px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200">👮 ${pStatsCard.disp}/${pStatsCard.totalDotacion}</span>` : ''}
+                <span class="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200">${g.disp}/${g.total}</span>
                 ${g.noDisp > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white">${g.noDisp} F/S</span>` : ''}
               </div>
             </div>
-            ${isCollapsed ? '' : `<div data-container-key="${safeContainerAttr}" data-group-name="${safeGroupAttr}" ondragover="handleContainerDragOver(event, this.dataset.containerKey)" ondrop="handleContainerDrop(event, this.dataset.containerKey, 'tablero', this.dataset.groupName)" class="divide-y divide-slate-100 min-h-[38px]">${compactRows}</div>`}
+            ${isCollapsed ? '' : `<div data-container-key="${safeContainerAttr}" data-group-name="${safeGroupAttr}" ondragover="handleContainerDragOver(event, this.dataset.containerKey)" ondrop="handleContainerDrop(event, this.dataset.containerKey, 'tablero', this.dataset.groupName)" class="divide-y divide-slate-200/70 min-h-[34px]">${compactRows}</div>${dropdownCompactHTML}`}
           </div>`;
         }
 
@@ -2666,7 +3362,7 @@
             : `openUnitModal('${unit.id}')`;
 
           const secondaryLine = tableroGroupBy === 'tipo'
-            ? `<p class="text-[11px] font-bold text-blue-800 uppercase truncate">${escapeHTML(normalizeBaseName(unit.base))}</p>`
+            ? `<p class="text-[11px] font-bold text-blue-800 uppercase" title="${escapeHTML(normalizeBaseName(unit.base))}">${escapeHTML(getCleanDisplayDependencyName(unit.base))}</p>`
             : `<p class="text-xs font-semibold text-slate-600">${escapeHTML(unit.tipo)}${unit.patente ? ` · <span class="font-mono text-[11px]">${escapeHTML(unit.patente)}</span>` : ''}</p>`;
 
           return `<div draggable="true"
@@ -2677,21 +3373,21 @@
             ondragend="handleUnitDragEnd(event)"
             ondragover="handleUnitDragOver(event, '${unit.id}', this.dataset.containerKey, false)"
             ondrop="handleUnitDrop(event, '${unit.id}', this.dataset.containerKey, 'tablero', this.dataset.groupName, false)"
-            class="unit-draggable rounded-xl border-2 p-3 ${cls} hover:shadow-md transition-all flex flex-col justify-between">
+            class="unit-draggable rounded-xl border-2 p-2.5 ${cls} hover:shadow-md transition-all flex flex-col justify-between">
             <div onclick="openNovedadModal('${unit.id}')" class="cursor-pointer">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <span title="Arrastrar unidad" class="text-slate-400 hover:text-slate-700 text-xs font-bold select-none shrink-0">⋮⋮</span>
-                    <div class="text-sm font-black text-slate-900 truncate">${escapeHTML(unit.interno)}</div>
+                    <div class="text-sm font-black text-slate-900">${escapeHTML(unit.interno)}</div>
                   </div>
                   ${secondaryLine}
                 </div>
                 <span class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${pill}">${escapeHTML(status.estado)}</span>
               </div>
-              <p class="text-[11px] text-slate-700 mt-1.5 line-clamp-2">${escapeHTML(status.motivo)}</p>
+              <p class="text-[11px] text-slate-700 mt-1 line-clamp-2">${escapeHTML(status.motivo)}</p>
             </div>
-            <div class="mt-2.5 pt-2 border-t border-slate-900/10 flex items-center justify-between gap-1">
+            <div class="mt-2 pt-1.5 border-t border-slate-900/10 flex items-center justify-between gap-1">
               <div class="flex items-center gap-1">
                 ${status.estado !== 'En servicio' ? `<button type="button" onclick="quickChangeUnitStatus('${unit.id}', 'En servicio')" class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-600/15 hover:bg-emerald-600 text-emerald-900 hover:text-white">✓ Serv.</button>` : ''}
                 ${status.estado !== 'Reserva' ? `<button type="button" onclick="quickChangeUnitStatus('${unit.id}', 'Reserva')" class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-teal-600/15 hover:bg-teal-600 text-teal-900 hover:text-white">Res.</button>` : ''}
@@ -2701,18 +3397,633 @@
             </div>
           </div>`;
         }).join('');
-        return `<div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-          <div data-group="${escapeHTML(g.name)}" onclick="toggleCollapseGroup(this.dataset.group)" class="px-4 py-2.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none">
-            <h4 class="text-xs font-extrabold uppercase">${isCollapsed ? '▶' : '▼'} ${escapeHTML(g.name)}</h4>
-            <div class="flex items-center gap-2 text-xs font-bold">
+
+        const pStatsDet = tableroGroupBy === 'base' ? getStationGuardiaStats(g.name) : null;
+        const detPairs = filtered.map(({ unit, status }) => ({ unit, st: status }));
+        const dropdownDetailedHTML = (!isCollapsed && tableroGroupBy === 'base' && pStatsDet)
+          ? `<div class="px-3 pb-3 pt-1 border-t border-slate-200/70 bg-slate-50/50">${buildEstacionPersonalDropdownHTML(g.name, detPairs, pStatsDet)}</div>`
+          : '';
+
+        return `<div class="${cardWrapperClasses}">
+          <div data-group="${escapeHTML(g.name)}" onclick="toggleCollapseGroup(this.dataset.group)" title="${escapeHTML(g.name)}" class="${headerClasses}">
+            <h4 class="${titleClasses}">${isCollapsed ? '▶' : '▼'} ${isDto ? '↳ ' : ''}${escapeHTML(cleanTitle)}</h4>
+            <div class="flex items-center gap-1.5 text-xs font-bold shrink-0">
+              ${pStatsDet ? `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-200">👮 Dot: ${pStatsDet.totalDotacion} (${pStatsDet.disp} Base)</span>` : ''}
               <span class="px-2 py-0.5 rounded bg-slate-800">Total: ${g.total}</span>
-              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Para Servicio: ${g.disp}</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">P/S: ${g.disp}</span>
               ${g.noDisp > 0 ? `<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">F/S: ${g.noDisp}</span>` : ''}
             </div>
           </div>
-          ${isCollapsed ? '' : `<div data-container-key="${safeContainerAttr}" data-group-name="${safeGroupAttr}" ondragover="handleContainerDragOver(event, this.dataset.containerKey)" ondrop="handleContainerDrop(event, this.dataset.containerKey, 'tablero', this.dataset.groupName)" class="p-3.5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 min-h-[64px]">${cards}</div>`}
+          ${isCollapsed ? '' : `<div data-container-key="${safeContainerAttr}" data-group-name="${safeGroupAttr}" ondragover="handleContainerDragOver(event, this.dataset.containerKey)" ondrop="handleContainerDrop(event, this.dataset.containerKey, 'tablero', this.dataset.groupName)" class="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 min-h-[60px]">${cards}</div>${dropdownDetailedHTML}`}
         </div>`;
-      }).join('') || '<div class="col-span-full bg-white rounded-2xl border p-10 text-center text-sm font-bold text-slate-700">Sin unidades para este filtro</div>';
+      };
+
+      const containerEl = document.getElementById('tablero-estaciones-container');
+      if (tableroGroupBy === 'base') {
+        const zonesOrder = ['ZONA I', 'ZONA II', 'ZONA III', 'ESPECIALES'];
+        const zonesHTML = zonesOrder.map(zKey => {
+          const zGroups = visibleGroups.filter(g => getZonaOperativaInfo(g.name).key === zKey);
+          if (!zGroups.length) return '';
+          const cardsHTML = zGroups.map(renderStationCard).filter(Boolean).join('');
+          if (!cardsHTML) return '';
+
+          const zTotal = zGroups.reduce((acc, g) => acc + g.total, 0);
+          const zDisp = zGroups.reduce((acc, g) => acc + g.disp, 0);
+          const zFs = zGroups.reduce((acc, g) => acc + g.noDisp, 0);
+          const zMeta = getZonaOperativaInfo(zGroups[0].name);
+          const gridColsClass = tableroDensity === 'compact'
+            ? 'grid grid-cols-1 lg:grid-cols-3 gap-3 items-start'
+            : 'grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start';
+
+          return `<div class="space-y-3">
+            <div class="zone-sticky-header px-4 py-2.5 rounded-xl border shadow-md flex flex-wrap items-center justify-between gap-2 ${zMeta.stickyBg}">
+              <div class="flex items-center gap-2">
+                <span class="text-xs sm:text-sm font-black tracking-wider uppercase">${escapeHTML(zMeta.label)}</span>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-extrabold">
+                <span class="px-2.5 py-0.5 rounded-lg bg-white/10">Total: ${zTotal}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500 text-slate-950">P/S: ${zDisp}</span>
+                <span class="px-2.5 py-0.5 rounded-lg ${zFs > 0 ? 'bg-rose-600 text-white' : 'bg-white/10 text-slate-300'}">F/S: ${zFs}</span>
+              </div>
+            </div>
+            <div class="${gridColsClass}">${cardsHTML}</div>
+          </div>`;
+        }).filter(Boolean).join('');
+
+        containerEl.innerHTML = zonesHTML || '<div class="bg-white rounded-2xl border p-10 text-center text-sm font-bold text-slate-700">Sin unidades para este filtro</div>';
+      } else {
+        const cardsHTML = visibleGroups.map(renderStationCard).filter(Boolean).join('');
+        containerEl.innerHTML = cardsHTML
+          ? `<div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-start">${cardsHTML}</div>`
+          : '<div class="bg-white rounded-2xl border p-10 text-center text-sm font-bold text-slate-700">Sin unidades para este filtro</div>';
+      }
+    }
+
+    // ==========================================
+    // EXPORTAR EXCEL TOTAlES DE FLOTA POR ZONA Y ESTADO
+    // ==========================================
+    function exportTotalesFlotaExcel() {
+      if (!window.XLSX) {
+        exportModeloFinalCSV();
+        return;
+      }
+      const selectedDate = document.getElementById('tablero-date')?.value || document.getElementById('panel-date')?.value || getLocalDateString(new Date());
+      const evaluated = units.map(u => ({
+        unit: u,
+        status: getUnitStatusForDate(u, selectedDate),
+        zona: getZonaOperativaInfo(u.base).key,
+        dep: normalizeBaseName(u.base || 'SIN BASE')
+      }));
+
+      // Hoja 1: Resumen por Zona y Estado
+      const zonasOrder = ['ZONA I', 'ZONA II', 'ZONA III', 'ESPECIALES'];
+      const resumenRows = [
+        ['REPORTE TOTALES DE FLOTA POR ZONA Y ESTADO', '', '', '', '', ''],
+        ['Fecha Operativa:', formatDisplayDate(selectedDate), '', '', '', ''],
+        [],
+        ['ZONA OPERATIVA', 'TOTAL FLOTA', 'PARA SERVICIO (P/S)', 'EN RESERVA', 'TALLER / MANT.', 'FUERA DE SERVICIO (F/S)']
+      ];
+
+      zonasOrder.forEach(z => {
+        const zItems = evaluated.filter(x => x.zona === z);
+        const tot = zItems.length;
+        const ps = zItems.filter(x => x.status.estado === 'En servicio').length;
+        const res = zItems.filter(x => x.status.estado === 'Reserva').length;
+        const tal = zItems.filter(x => !x.status.disponible && (x.status.estado === 'En taller' || x.status.estado === 'Mantenimiento preventivo')).length;
+        const fs = zItems.filter(x => !x.status.disponible && x.status.estado === 'Fuera de servicio').length;
+        resumenRows.push([z, tot, ps, res, tal, fs]);
+      });
+
+      const gTot = evaluated.length;
+      const gPs = evaluated.filter(x => x.status.estado === 'En servicio').length;
+      const gRes = evaluated.filter(x => x.status.estado === 'Reserva').length;
+      const gTal = evaluated.filter(x => !x.status.disponible && (x.status.estado === 'En taller' || x.status.estado === 'Mantenimiento preventivo')).length;
+      const gFs = evaluated.filter(x => !x.status.disponible && x.status.estado === 'Fuera de servicio').length;
+      resumenRows.push(['TOTAL GENERAL', gTot, gPs, gRes, gTal, gFs]);
+
+      // Hoja 2: Detalle por Dependencia y Móvil
+      const detalleRows = [
+        ['ZONA', 'DEPENDENCIA', 'INTERNO', 'TIPO', 'PATENTE', 'ESTADO', 'DISPONIBILIDAD', 'DETALLE / NOVEDAD']
+      ];
+      evaluated
+        .sort((a, b) => compareBasesOperativo(a.dep, b.dep) || a.unit.interno.localeCompare(b.unit.interno))
+        .forEach(({ unit, status, zona, dep }) => {
+          detalleRows.push([
+            zona,
+            dep,
+            unit.interno,
+            unit.tipo,
+            unit.patente || '-',
+            status.estado,
+            status.disponible ? 'PARA SERVICIO' : 'NO DISPONIBLE',
+            status.motivo || ''
+          ]);
+        });
+
+      const wb = window.XLSX.utils.book_new();
+      const ws1 = window.XLSX.utils.aoa_to_sheet(resumenRows);
+      ws1['!cols'] = [{ wch: 24 }, { wch: 15 }, { wch: 22 }, { wch: 15 }, { wch: 18 }, { wch: 24 }];
+      const ws2 = window.XLSX.utils.aoa_to_sheet(detalleRows);
+      ws2['!cols'] = [{ wch: 14 }, { wch: 36 }, { wch: 20 }, { wch: 22 }, { wch: 14 }, { wch: 22 }, { wch: 18 }, { wch: 42 }];
+
+      window.XLSX.utils.book_append_sheet(wb, ws1, 'Totales por Zona');
+      window.XLSX.utils.book_append_sheet(wb, ws2, 'Detalle de Flota');
+      window.XLSX.writeFile(wb, `Totales_Flota_${selectedDate}.xlsx`);
+      showToast(`Excel descargado: Totales_Flota_${selectedDate}.xlsx`);
+    }
+
+    // ==========================================
+    // HOJA: NOVEDADES Y DIRECTIVAS
+    // ==========================================
+    let directivaFilterMode = 'all';
+
+    function setDirectivaFilter(mode) {
+      directivaFilterMode = mode;
+      ['all', 'pinned', 'Urgente'].forEach(m => {
+        const b = document.getElementById(`dir-filter-${m}`);
+        if (!b) return;
+        b.className = m === mode
+          ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      renderDirectivas();
+    }
+
+    function resetDirectivaForm() {
+      document.getElementById('form-directiva').reset();
+      document.getElementById('dir-edit-id').value = '';
+      document.getElementById('dir-fijada').checked = true;
+      document.getElementById('dir-form-title').textContent = 'Nueva Directiva / Novedad';
+    }
+
+    function handleSaveDirectiva(e) {
+      e.preventDefault();
+      const editId = document.getElementById('dir-edit-id').value;
+      const titulo = document.getElementById('dir-titulo').value.trim();
+      const prioridad = document.getElementById('dir-prioridad').value;
+      const turno = document.getElementById('dir-turno').value;
+      const detalle = document.getElementById('dir-detalle').value.trim();
+      const fijada = document.getElementById('dir-fijada').checked;
+      if (!titulo || !detalle) return;
+
+      if (editId) {
+        const idx = directivasList.findIndex(d => d.id === editId);
+        if (idx !== -1) {
+          directivasList[idx] = { ...directivasList[idx], titulo, prioridad, turno, detalle, fijada };
+        }
+      } else {
+        directivasList.unshift({
+          id: 'DIR-' + Date.now(),
+          titulo,
+          prioridad,
+          turno,
+          detalle,
+          fijada,
+          fechaHora: getLocalDateTimeInputString(getLocalDateString(new Date()), new Date())
+        });
+      }
+      saveData();
+      resetDirectivaForm();
+      renderDirectivas();
+      showToast(editId ? 'Directiva actualizada' : 'Directiva publicada');
+    }
+
+    function togglePinDirectiva(id) {
+      const item = directivasList.find(d => d.id === id);
+      if (!item) return;
+      item.fijada = !item.fijada;
+      saveData();
+      renderDirectivas();
+      showToast(item.fijada ? '📌 Directiva fijada arriba' : 'Directiva desfijada');
+    }
+
+    function editDirectiva(id) {
+      const item = directivasList.find(d => d.id === id);
+      if (!item) return;
+      document.getElementById('dir-edit-id').value = item.id;
+      document.getElementById('dir-titulo').value = item.titulo;
+      document.getElementById('dir-prioridad').value = item.prioridad;
+      document.getElementById('dir-turno').value = item.turno;
+      document.getElementById('dir-detalle').value = item.detalle;
+      document.getElementById('dir-fijada').checked = Boolean(item.fijada);
+      document.getElementById('dir-form-title').textContent = 'Editar Directiva';
+    }
+
+    function deleteDirectiva(id) {
+      openConfirmModal('Eliminar directiva', '¿Eliminar esta directiva operativa?', () => {
+        directivasList = directivasList.filter(d => d.id !== id);
+        saveData();
+        renderDirectivas();
+        showToast('Directiva eliminada');
+      });
+    }
+
+    function copySingleDirectivaTelegram(id) {
+      const d = directivasList.find(x => x.id === id);
+      if (!d) return;
+      const prioIcon = d.prioridad === 'Urgente' ? '🚨' : (d.prioridad === 'Alta' ? '⚠️' : '📌');
+      const txt = [
+        `${prioIcon} *DIRECTIVA OPERATIVA (${d.prioridad.toUpperCase()})*`,
+        `*Asunto:* ${d.titulo}`,
+        `*Turno:* ${d.turno} | *Fecha:* ${formatDisplayDateTime(d.fechaHora)}`,
+        '',
+        d.detalle
+      ].join(NL);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Directiva copiada para Telegram')).catch(() => fallbackCopyText(txt));
+      } else {
+        fallbackCopyText(txt);
+      }
+    }
+
+    function copyAllPinnedDirectivasTelegram() {
+      const pinned = directivasList.filter(d => d.fijada);
+      if (!pinned.length) {
+        showToast('No hay directivas fijadas para copiar');
+        return;
+      }
+      const lines = [
+        `*DIRECTIVAS VIGENTES DE GUARDIA (${pinned.length})*`,
+        '========================================',
+        ''
+      ];
+      pinned.forEach((d, idx) => {
+        const prioIcon = d.prioridad === 'Urgente' ? '🚨' : (d.prioridad === 'Alta' ? '⚠️' : '📌');
+        lines.push(`${idx + 1}. ${prioIcon} *${d.titulo}* [${d.prioridad} · ${d.turno}]`);
+        lines.push(d.detalle);
+        lines.push('');
+      });
+      const txt = lines.join(NL).trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(`${pinned.length} directivas fijadas copiadas`)).catch(() => fallbackCopyText(txt));
+      } else {
+        fallbackCopyText(txt);
+      }
+    }
+
+    function renderDirectivas() {
+      const container = document.getElementById('directivas-list-container');
+      if (!container) return;
+      const q = (document.getElementById('dir-search')?.value || '').trim().toLowerCase();
+
+      const prioRank = { 'Urgente': 1, 'Alta': 2, 'Normal': 3 };
+      const sorted = [...directivasList]
+        .filter(d => {
+          if (directivaFilterMode === 'pinned' && !d.fijada) return false;
+          if (directivaFilterMode === 'Urgente' && d.prioridad !== 'Urgente') return false;
+          if (q && !`${d.titulo} ${d.detalle} ${d.turno} ${d.prioridad}`.toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          if (Boolean(a.fijada) !== Boolean(b.fijada)) return a.fijada ? -1 : 1;
+          const pa = prioRank[a.prioridad] || 9;
+          const pb = prioRank[b.prioridad] || 9;
+          if (pa !== pb) return pa - pb;
+          return (b.fechaHora || '').localeCompare(a.fechaHora || '');
+        });
+
+      if (!sorted.length) {
+        container.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm font-bold text-slate-600">No hay directivas o novedades registradas</div>';
+        return;
+      }
+
+      container.innerHTML = sorted.map(d => {
+        let cardBorder = 'border-slate-200/90';
+        let badgeCls = 'bg-slate-100 text-slate-700';
+        if (d.prioridad === 'Urgente') {
+          cardBorder = 'border-l-4 border-l-rose-600 border-rose-200 bg-rose-50/30';
+          badgeCls = 'bg-rose-600 text-white';
+        } else if (d.prioridad === 'Alta') {
+          cardBorder = 'border-l-4 border-l-amber-500 border-amber-200 bg-amber-50/30';
+          badgeCls = 'bg-amber-500 text-slate-950';
+        }
+
+        return `<div class="bg-white rounded-2xl border ${cardBorder} p-4 shadow-xs space-y-2.5">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${d.fijada ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300">📌 FIJADA</span>' : ''}
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${badgeCls}">${escapeHTML(d.prioridad)}</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">${escapeHTML(d.turno)}</span>
+                <span class="text-[11px] text-slate-400 font-medium">${formatDisplayDateTime(d.fechaHora)}</span>
+              </div>
+              <h4 class="text-base font-extrabold text-slate-900">${escapeHTML(d.titulo)}</h4>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="togglePinDirectiva('${d.id}')" title="Fijar / Desfijar arriba" class="px-2.5 py-1 rounded-lg text-xs font-bold ${d.fijada ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                📌 ${d.fijada ? 'Fijada' : 'Fijar'}
+              </button>
+              <button type="button" onclick="copySingleDirectivaTelegram('${d.id}')" title="Copiar para Telegram" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-sky-700 hover:bg-sky-600 hover:text-white border border-sky-200">
+                Copiar TG
+              </button>
+              <button type="button" onclick="editDirectiva('${d.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Editar</button>
+              <button type="button" onclick="deleteDirectiva('${d.id}')" class="px-2 py-1 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50">✕</button>
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHTML(d.detalle)}</p>
+        </div>`;
+      }).join('');
+    }
+
+    // ==========================================
+    // HOJA: PUESTO COMANDO (SCI) + EXPORTACIÓN EXCEL
+    // ==========================================
+    function saveSCIData() {
+      sciState.caratula = document.getElementById('sci-caratula')?.value || '';
+      sciState.qth = document.getElementById('sci-qth')?.value || '';
+      sciState.ci = document.getElementById('sci-ci')?.value || '';
+      sciState.canal = document.getElementById('sci-canal')?.value || '';
+      saveData();
+    }
+
+    function clearSCIScene() {
+      openConfirmModal('Nuevo Incidente SCI', '¿Limpiar la cabecera y los recursos del Puesto Comando actual?', () => {
+        sciState = { caratula: '', qth: '', ci: '', canal: '', recursos: [] };
+        saveData();
+        renderSCI();
+        showToast('Puesto Comando reiniciado');
+      });
+    }
+
+    function onSCIResourceSelectChange() {
+      const val = document.getElementById('sci-recurso-select')?.value || '';
+      const extWrap = document.getElementById('sci-externo-wrap');
+      const isExt = val.startsWith('EXT:');
+      if (extWrap) extWrap.classList.toggle('hidden', !isExt);
+
+      if (!isExt && val) {
+        const selectedDate = document.getElementById('tablero-date')?.value || getLocalDateString(new Date());
+        const unit = units.find(u => u.id === val);
+        if (unit) {
+          const st = getUnitStatusForDate(unit, selectedDate);
+          const ofInput = document.getElementById('sci-oficial');
+          if (ofInput && !ofInput.value.trim() && st.operador && st.operador !== '-') {
+            ofInput.value = st.operador;
+          }
+        }
+      }
+    }
+
+    function populateSCIResourceSelect() {
+      const sel = document.getElementById('sci-recurso-select');
+      if (!sel) return;
+      const selectedDate = document.getElementById('tablero-date')?.value || getLocalDateString(new Date());
+      const disponibles = units
+        .map(u => ({ unit: u, st: getUnitStatusForDate(u, selectedDate) }))
+        .filter(x => x.st.disponible)
+        .sort((a, b) => compareBasesOperativo(a.unit.base, b.unit.base) || a.unit.interno.localeCompare(b.unit.interno));
+
+      let html = '<option value="">-- Seleccionar Unidad P/S, Reserva o Apoyo Externo --</option>';
+      html += '<optgroup label="Apoyos Externos / Organismos">';
+      html += '<option value="EXT:SAME">🚑 SAME (Ambulancia / Médico)</option>';
+      html += '<option value="EXT:POLICIA">🚓 Policía de la Ciudad</option>';
+      html += '<option value="EXT:DEFENSA_CIVIL">🦺 Defensa Civil</option>';
+      html += '<option value="EXT:AYSA">💧 AySA (Red Hídrica)</option>';
+      html += '<option value="EXT:OTRO">➕ Otro Apoyo Externo...</option>';
+      html += '</optgroup>';
+
+      html += '<optgroup label="Flota Disponible (P/S y Reserva)">';
+      disponibles.forEach(({ unit, st }) => {
+        const ofStr = st.operador && st.operador !== '-' ? ` · A/C: ${st.operador}` : '';
+        html += `<option value="${unit.id}">${escapeHTML(unit.interno)} (${escapeHTML(unit.tipo)}) — ${escapeHTML(getCleanDisplayDependencyName(unit.base))} [${st.estado}]${escapeHTML(ofStr)}</option>`;
+      });
+      html += '</optgroup>';
+      sel.innerHTML = html;
+    }
+
+    function handleAddSCIResource(e) {
+      e.preventDefault();
+      const selVal = document.getElementById('sci-recurso-select').value;
+      if (!selVal) { showToast('Seleccioná una unidad o apoyo externo'); return; }
+
+      const selectedDate = document.getElementById('tablero-date')?.value || getLocalDateString(new Date());
+      const oficialInput = document.getElementById('sci-oficial').value.trim();
+      const efectivos = parseInt(document.getElementById('sci-efectivos').value, 10) || 0;
+      const sector = document.getElementById('sci-sector').value.trim() || 'General';
+      const estadoTactico = document.getElementById('sci-estado-tactico').value;
+      const horaArribo = new Date().toTimeString().slice(0, 5);
+
+      let item = null;
+      if (selVal.startsWith('EXT:')) {
+        const extType = selVal.split(':')[1];
+        const customName = document.getElementById('sci-externo-nombre').value.trim();
+        const labelMap = { SAME: 'SAME', POLICIA: 'Policía de la Ciudad', DEFENSA_CIVIL: 'Defensa Civil', AYSA: 'AySA', OTRO: 'Apoyo Externo' };
+        const inst = labelMap[extType] || 'Apoyo Externo';
+        item = {
+          id: 'SCI-' + Date.now(),
+          unitId: null,
+          horaArribo,
+          interno: customName || inst,
+          tipo: 'Apoyo Externo',
+          dependencia: inst,
+          oficial: oficialInput || '-',
+          efectivos,
+          sector,
+          estadoTactico
+        };
+      } else {
+        const unit = units.find(u => u.id === selVal);
+        if (!unit) return;
+        const st = getUnitStatusForDate(unit, selectedDate);
+        item = {
+          id: 'SCI-' + Date.now(),
+          unitId: unit.id,
+          horaArribo,
+          interno: unit.interno,
+          tipo: normalizeTipoUnidad(unit.tipo),
+          dependencia: normalizeBaseName(unit.base),
+          oficial: oficialInput || (st.operador && st.operador !== '-' ? st.operador : '-'),
+          efectivos,
+          sector,
+          estadoTactico
+        };
+      }
+
+      if (!Array.isArray(sciState.recursos)) sciState.recursos = [];
+      sciState.recursos.push(item);
+      saveData();
+      document.getElementById('sci-recurso-select').value = '';
+      document.getElementById('sci-externo-nombre').value = '';
+      document.getElementById('sci-oficial').value = '';
+      document.getElementById('sci-sector').value = '';
+      document.getElementById('sci-externo-wrap').classList.add('hidden');
+      renderSCI();
+      showToast(`Recurso sumado al Puesto Comando: ${item.interno}`);
+    }
+
+    function updateSCIResourceField(id, field, val) {
+      const r = (sciState.recursos || []).find(x => x.id === id);
+      if (!r) return;
+      r[field] = field === 'efectivos' ? (parseInt(val, 10) || 0) : val;
+      saveData();
+      renderSCI();
+    }
+
+    function removeSCIResource(id) {
+      sciState.recursos = (sciState.recursos || []).filter(x => x.id !== id);
+      saveData();
+      renderSCI();
+      showToast('Recurso quitado de la escena');
+    }
+
+    function renderSCI() {
+      if (document.getElementById('sci-caratula')) document.getElementById('sci-caratula').value = sciState.caratula || '';
+      if (document.getElementById('sci-qth')) document.getElementById('sci-qth').value = sciState.qth || '';
+      if (document.getElementById('sci-ci')) document.getElementById('sci-ci').value = sciState.ci || '';
+      if (document.getElementById('sci-canal')) document.getElementById('sci-canal').value = sciState.canal || '';
+
+      populateSCIResourceSelect();
+
+      const recursos = Array.isArray(sciState.recursos) ? sciState.recursos : [];
+      const activos = recursos.filter(r => r.estadoTactico !== 'Retirado');
+
+      const sumEfectivos = activos.reduce((acc, r) => acc + (Number(r.efectivos) || 0), 0);
+      const countAutobombas = activos.filter(r => r.tipo.toUpperCase().includes('AUTOBOMBA')).length;
+      const countCisternas = activos.filter(r => r.tipo.toUpperCase().includes('CISTERNA')).length;
+      const countHidros = activos.filter(r => r.tipo.toUpperCase().includes('HIDRO')).length;
+      const countApoyo = activos.length - (countAutobombas + countCisternas + countHidros);
+
+      if (document.getElementById('sci-kpi-efectivos')) document.getElementById('sci-kpi-efectivos').textContent = sumEfectivos;
+      if (document.getElementById('sci-kpi-moviles')) document.getElementById('sci-kpi-moviles').textContent = activos.length;
+      if (document.getElementById('sci-kpi-autobombas')) document.getElementById('sci-kpi-autobombas').textContent = countAutobombas;
+      if (document.getElementById('sci-kpi-cisternas')) document.getElementById('sci-kpi-cisternas').textContent = countCisternas;
+      if (document.getElementById('sci-kpi-hidros')) document.getElementById('sci-kpi-hidros').textContent = countHidros;
+      if (document.getElementById('sci-kpi-apoyo')) document.getElementById('sci-kpi-apoyo').textContent = countApoyo;
+      if (document.getElementById('sci-table-count')) document.getElementById('sci-table-count').textContent = `${activos.length} activos / ${recursos.length} total`;
+
+      const tbody = document.getElementById('sci-table-body');
+      const empty = document.getElementById('sci-empty-state');
+      if (!tbody || !empty) return;
+
+      if (!recursos.length) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      const estadosTacticos = ['En Camino', 'Trabajando', 'Base Espera', 'Relevo', 'Retirado'];
+      tbody.innerHTML = recursos.map(r => {
+        const isRet = r.estadoTactico === 'Retirado';
+        const rowCls = isRet ? 'bg-slate-100/80 opacity-60' : 'hover:bg-slate-50';
+        const stSelect = `<select onchange="updateSCIResourceField('${r.id}', 'estadoTactico', this.value)" class="text-xs font-extrabold rounded-lg px-2 py-1 border ${isRet ? 'bg-slate-200 text-slate-600' : (r.estadoTactico === 'Trabajando' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-amber-50 text-amber-900 border-amber-300')}">
+          ${estadosTacticos.map(st => `<option value="${st}" ${r.estadoTactico === st ? 'selected' : ''}>${st}</option>`).join('')}
+        </select>`;
+
+        return `<tr class="${rowCls}">
+          <td class="py-2.5 px-4 font-mono font-bold text-slate-700">${escapeHTML(r.horaArribo)} hs</td>
+          <td class="py-2.5 px-4 font-black text-slate-900">${escapeHTML(r.interno)}</td>
+          <td class="py-2.5 px-4 font-semibold text-slate-700">${escapeHTML(r.tipo)}</td>
+          <td class="py-2.5 px-4 font-bold text-slate-800">${escapeHTML(r.dependencia)}</td>
+          <td class="py-2.5 px-4">
+            <input type="text" value="${escapeHTML(r.oficial || '')}" onchange="updateSCIResourceField('${r.id}', 'oficial', this.value)" class="w-32 text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1" />
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <input type="number" min="0" value="${Number(r.efectivos) || 0}" onchange="updateSCIResourceField('${r.id}', 'efectivos', this.value)" class="w-14 text-xs font-extrabold text-center bg-slate-50 border border-slate-200 rounded px-1 py-1" />
+          </td>
+          <td class="py-2.5 px-4">
+            <input type="text" value="${escapeHTML(r.sector || '')}" onchange="updateSCIResourceField('${r.id}', 'sector', this.value)" class="w-40 text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1" />
+          </td>
+          <td class="py-2.5 px-4">${stSelect}</td>
+          <td class="py-2.5 px-4 text-right">
+            <button type="button" onclick="removeSCIResource('${r.id}')" class="text-rose-600 hover:underline font-bold">✕</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function copySCITelegramReport() {
+      const recursos = Array.isArray(sciState.recursos) ? sciState.recursos : [];
+      const activos = recursos.filter(r => r.estadoTactico !== 'Retirado');
+      const sumEf = activos.reduce((acc, r) => acc + (Number(r.efectivos) || 0), 0);
+      const lines = [
+        `*PUESTO COMANDO (SCI) - REPORTE DE ESCENA*`,
+        `*Incidente:* ${sciState.caratula || 'A confirmar'}`,
+        `*QTH:* ${sciState.qth || '-'}`,
+        `*C.I.:* ${sciState.ci || '-'} | *Canal:* ${sciState.canal || '-'}`,
+        `*Totales Activos:* ${activos.length} móviles | ${sumEf} efectivos`,
+        ''
+      ];
+      activos.forEach(r => {
+        lines.push(`• *${r.interno}* (${r.tipo} - ${r.dependencia}) | A/C: ${r.oficial || '-'} (${r.efectivos} ef.) | Sector: ${r.sector || '-'} [${r.estadoTactico}]`);
+      });
+      const txt = lines.join(NL).trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Parte SCI copiado para Telegram')).catch(() => fallbackCopyText(txt));
+      } else {
+        fallbackCopyText(txt);
+      }
+    }
+
+    function exportSCIExcel() {
+      if (!window.XLSX) {
+        showToast('Librería Excel no disponible');
+        return;
+      }
+      const recursos = Array.isArray(sciState.recursos) ? sciState.recursos : [];
+      const activos = recursos.filter(r => r.estadoTactico !== 'Retirado');
+      const fechaStr = formatDisplayDate(getLocalDateString(new Date()));
+
+      // Solapa 1: Puesto Comando
+      const ws1Rows = [
+        ['PUESTO COMANDO (SCI) — PLANILLA OPERATIVA DE INTERVENCIÓN', '', '', '', '', '', '', ''],
+        ['Fecha:', fechaStr, 'Carátula:', sciState.caratula || '-', 'QTH:', sciState.qth || '-', '', ''],
+        ['Comandante (C.I.):', sciState.ci || '-', 'Canal / Frecuencia:', sciState.canal || '-', '', '', '', ''],
+        [],
+        ['HORA ARRIBO', 'INTERNO / RECURSO', 'TIPO DE RECURSO', 'DEPENDENCIA / INSTITUCIÓN', 'OFICIAL A CARGO', 'EFECTIVOS', 'SECTOR / TAREA', 'ESTADO TÁCTICO']
+      ];
+
+      recursos.forEach(r => {
+        ws1Rows.push([
+          r.horaArribo || '-',
+          r.interno,
+          r.tipo,
+          r.dependencia,
+          r.oficial || '-',
+          Number(r.efectivos) || 0,
+          r.sector || '-',
+          r.estadoTactico
+        ]);
+      });
+
+      const totalEfectivosActivos = activos.reduce((acc, r) => acc + (Number(r.efectivos) || 0), 0);
+      ws1Rows.push([]);
+      ws1Rows.push(['TOTALES EN ESCENA (ACTIVOS)', `${activos.length} móviles`, '', '', '', totalEfectivosActivos, '', '']);
+
+      // Solapa 2: Totales por Tipo
+      const typeMap = new Map();
+      activos.forEach(r => {
+        const t = r.tipo || 'Otro';
+        if (!typeMap.has(t)) typeMap.set(t, { tipo: t, cantidad: 0, efectivos: 0 });
+        const entry = typeMap.get(t);
+        entry.cantidad += 1;
+        entry.efectivos += Number(r.efectivos) || 0;
+      });
+
+      const ws2Rows = [
+        ['RESUMEN DE RECURSOS ACTIVOS POR TIPO (SCI)', '', ''],
+        ['Incidente:', sciState.caratula || '-', 'QTH: ' + (sciState.qth || '-')],
+        [],
+        ['TIPO DE RECURSO', 'CANTIDAD DE MÓVILES', 'DOTACIÓN TOTAL (EFECTIVOS)']
+      ];
+
+      [...typeMap.values()].forEach(item => {
+        ws2Rows.push([item.tipo, item.cantidad, item.efectivos]);
+      });
+      ws2Rows.push(['TOTAL GENERAL EN ESCENA', activos.length, totalEfectivosActivos]);
+
+      const wb = window.XLSX.utils.book_new();
+      const ws1 = window.XLSX.utils.aoa_to_sheet(ws1Rows);
+      ws1['!cols'] = [{ wch: 14 }, { wch: 22 }, { wch: 22 }, { wch: 32 }, { wch: 22 }, { wch: 12 }, { wch: 26 }, { wch: 18 }];
+      const ws2 = window.XLSX.utils.aoa_to_sheet(ws2Rows);
+      ws2['!cols'] = [{ wch: 28 }, { wch: 22 }, { wch: 28 }];
+
+      window.XLSX.utils.book_append_sheet(wb, ws1, 'Puesto Comando');
+      window.XLSX.utils.book_append_sheet(wb, ws2, 'Totales por Tipo');
+
+      const fname = `Puesto_Comando_SCI_${getLocalDateString(new Date())}.xlsx`;
+      window.XLSX.writeFile(wb, fname);
+      showToast(`Excel SCI descargado: ${fname}`);
     }
 
     function setDisponibilidadFilter(v) { currentDispFilter = v; renderPanel(); }
@@ -2805,16 +4116,16 @@
       }
     }
 
-    function openNovedadModal(preselectedUnitId = '') {
+    function openNovedadModal(preselectedUnitId = '', preselectedEstado = '') {
       populateUnitSelects();
       document.getElementById('novedad-error').classList.add('hidden');
       document.getElementById('form-novedad').reset();
       document.getElementById('nov-edit-id').value = '';
-      document.getElementById('modal-novedad-title').textContent = 'Registrar Novedad de Unidad';
+      document.getElementById('modal-novedad-title').textContent = 'Registrar Novedad / Despacho de Unidad';
       const selectedDate = document.getElementById('tablero-date')?.value || document.getElementById('panel-date')?.value || getLocalDateString(new Date());
       document.getElementById('nov-fecha-hora').value = getLocalDateTimeInputString(selectedDate, new Date());
       if (preselectedUnitId) document.getElementById('nov-unidad').value = preselectedUnitId;
-      document.getElementById('nov-estado').value = 'En servicio';
+      document.getElementById('nov-estado').value = preselectedEstado || 'En servicio';
       onEstadoNovedadChange();
       const m = document.getElementById('modal-novedad');
       m.classList.remove('hidden'); m.classList.add('flex');
@@ -2849,6 +4160,12 @@
       const isAvail = AVAILABLE_STATES.includes(estado);
       document.getElementById('nov-disponible').value = isAvail ? 'true' : 'false';
       document.getElementById('motivo-req-mark').classList.toggle('hidden', isAvail);
+      const isQth = estado === 'En intervención (QTH)';
+      const dotBox = document.getElementById('nov-dotacion-box');
+      if (dotBox) {
+        dotBox.classList.toggle('hidden', !isQth);
+        if (isQth) renderNovDotacionCheckboxes();
+      }
     }
 
     function handleSaveNovedad(e) {
@@ -2883,6 +4200,47 @@
         novedades.push({ id: 'NOV-' + Date.now(), unitId, estado, disponible, fechaHora, motivo: motivo || `Estado: ${estado}`, operador: operador || 'Guardia' });
       }
 
+      // Vincular / Liberar dotación de guardia de la estación según estado del móvil
+      const targetUnit = units.find(u => u.id === unitId);
+      if (targetUnit) {
+        const estKey = normalizeBaseName(targetUnit.base || 'SIN ESTACIÓN');
+        const { list: roster, manualDotacion, unitQthCounts } = getStationGuardiaData(estKey);
+        if (estado === 'En intervención (QTH)') {
+          const checkedIds = new Set(
+            Array.from(document.querySelectorAll('#nov-dotacion-list input[type="checkbox"]:checked')).map(cb => cb.value)
+          );
+          roster.forEach(p => {
+            if (checkedIds.has(p.id)) {
+              p.estado = 'qth';
+              p.unitId = targetUnit.id;
+              p.unitInterno = targetUnit.interno;
+              p.qth = motivo || 'En intervención';
+            } else if (p.unitId === targetUnit.id) {
+              p.estado = 'disponible';
+              p.unitId = '';
+              p.unitInterno = '';
+              p.qth = '';
+            }
+          });
+          const rawCant = document.getElementById('nov-dotacion-cant')?.value?.trim() || '';
+          const numCant = rawCant !== '' ? Math.max(0, parseInt(rawCant, 10) || 0) : checkedIds.size;
+          if (numCant > 0) unitQthCounts[targetUnit.id] = numCant;
+          else delete unitQthCounts[targetUnit.id];
+        } else if (estado === 'En servicio') {
+          // Retorno automático a base: libera a todo el personal asignado a este móvil
+          roster.forEach(p => {
+            if (p.unitId === targetUnit.id) {
+              p.estado = 'disponible';
+              p.unitId = '';
+              p.unitInterno = '';
+              p.qth = '';
+            }
+          });
+          delete unitQthCounts[targetUnit.id];
+        }
+        setStationGuardiaData(estKey, roster, manualDotacion, unitQthCounts);
+      }
+
       saveData();
       const dOnly = fechaHora.split('T')[0];
       if (dOnly) {
@@ -2891,9 +4249,10 @@
       }
       closeNovedadModal();
       renderTableroVisual();
+      if (typeof renderTableroRapido === 'function') renderTableroRapido();
       renderPanel();
       renderHistorial();
-      showToast(editId ? 'Novedad actualizada' : 'Novedad guardada');
+      showToast(editId ? 'Novedad y dotación actualizadas' : 'Novedad y dotación registradas');
     }
 
     function renderHistorial() {
@@ -3286,14 +4645,14 @@
     }
 
     function looksLikeUnitCode(val) {
-      const s = (val || '').trim();
+      const s = cleanImportedText(val);
       if (!s || s.length < 2) return false;
-      if (isStationHeaderCell(s) || isIgnoredRowCell(s)) return false;
+      if (isStationHeaderCell(s) || isIgnoredRowCell(s) || isStrayUnitHeader(s)) return false;
       return /[A-Za-z]/.test(s) || /^\d{2,4}$/.test(s);
     }
 
     function parseCuartelSpreadsheetText(lines) {
-      const rows = lines.map(l => (l.includes('\t') ? l.split('\t') : (l.includes(';') ? l.split(';') : l.split(','))).map(c => c.trim()));
+      const rows = lines.map(l => (l.includes('\t') ? l.split('\t') : (l.includes(';') ? l.split(';') : l.split(','))).map(c => cleanImportedText(c)));
       const maxCols = Math.max(...rows.map(r => r.length), 0);
       const parsedUnits = [];
       const parsedNovedades = [];
@@ -4183,13 +5542,444 @@
       ];
     }
 
+    let rapidoStatusFilter = 'all';
+
+    function setRapidoStatusFilter(mode) {
+      rapidoStatusFilter = mode;
+      const btns = {
+        all: { el: document.getElementById('rap-filter-all'), active: 'px-2 py-1 rounded-md text-[11px] font-bold bg-slate-900 text-white', idle: 'px-2 py-1 rounded-md text-[11px] font-bold text-slate-700 hover:bg-slate-200' },
+        ok:  { el: document.getElementById('rap-filter-ok'),  active: 'px-2 py-1 rounded-md text-[11px] font-bold bg-emerald-600 text-white', idle: 'px-2 py-1 rounded-md text-[11px] font-bold text-emerald-700 hover:bg-emerald-50' },
+        qth: { el: document.getElementById('rap-filter-qth'), active: 'px-2 py-1 rounded-md text-[11px] font-bold bg-amber-600 text-white', idle: 'px-2 py-1 rounded-md text-[11px] font-bold text-amber-700 hover:bg-amber-50' },
+        fs:  { el: document.getElementById('rap-filter-fs'),  active: 'px-2 py-1 rounded-md text-[11px] font-bold bg-rose-600 text-white', idle: 'px-2 py-1 rounded-md text-[11px] font-bold text-rose-700 hover:bg-rose-50' }
+      };
+      Object.entries(btns).forEach(([k, cfg]) => {
+        if (cfg.el) cfg.el.className = (mode === k) ? cfg.active : cfg.idle;
+      });
+      renderTableroRapido();
+    }
+
+    function formatCompactInterno(raw) {
+      const s = String(raw || '').trim();
+      const hpMatch = s.match(/^(.*?)\s*-\s*MOTOR.*?\b(\d+\s*HP)\b/i);
+      if (hpMatch) {
+        return `${hpMatch[1].trim()} (${hpMatch[2].replace(/\s+/g, '').toUpperCase()})`;
+      }
+      return s.length > 20 ? s.slice(0, 19) + '…' : s;
+    }
+
+    function getStationGuardiaData(estName) {
+      const key = normalizeBaseName(estName || 'SIN ESTACIÓN');
+      const raw = guardiaEstaciones[key];
+      if (Array.isArray(raw)) {
+        return { key, list: raw, manualDotacion: null, unitQthCounts: {} };
+      }
+      if (raw && typeof raw === 'object') {
+        return {
+          key,
+          list: Array.isArray(raw.list) ? raw.list : [],
+          manualDotacion: (raw.manualDotacion !== null && raw.manualDotacion !== undefined && raw.manualDotacion !== '') ? Number(raw.manualDotacion) : null,
+          unitQthCounts: (raw.unitQthCounts && typeof raw.unitQthCounts === 'object') ? { ...raw.unitQthCounts } : {}
+        };
+      }
+      return { key, list: [], manualDotacion: null, unitQthCounts: {} };
+    }
+
+    function setStationGuardiaData(estKey, list, manualDotacion, unitQthCounts = null) {
+      const prev = getStationGuardiaData(estKey);
+      guardiaEstaciones[estKey] = {
+        list: Array.isArray(list) ? list : [],
+        manualDotacion: (manualDotacion !== null && manualDotacion !== undefined && manualDotacion !== '') ? Number(manualDotacion) : null,
+        unitQthCounts: unitQthCounts !== null ? unitQthCounts : prev.unitQthCounts
+      };
+    }
+
+    function getStationGuardiaStats(estName) {
+      const { key, list, manualDotacion, unitQthCounts } = getStationGuardiaData(estName);
+      let dispList = 0, qthList = 0, franco = 0;
+      list.forEach(p => {
+        if (p.estado === 'qth') qthList++;
+        else if (p.estado === 'franco') franco++;
+        else dispList++;
+      });
+      // Sumar dotaciones por móvil en QTH (toma el mayor entre nombres tildados y número ingresado por móvil)
+      let extraManualQth = 0;
+      Object.entries(unitQthCounts).forEach(([uId, cnt]) => {
+        const namedForUnit = list.filter(p => p.estado === 'qth' && p.unitId === uId).length;
+        if (Number(cnt) > namedForUnit) extraManualQth += (Number(cnt) - namedForUnit);
+      });
+      const qth = qthList + extraManualQth;
+      const activeRosterCount = dispList + qth;
+      const totalDotacion = manualDotacion !== null ? Math.max(manualDotacion, activeRosterCount) : activeRosterCount;
+      const disp = Math.max(0, totalDotacion - qth);
+      return { key, list, manualDotacion, unitQthCounts, totalDotacion, disp, qth, franco };
+    }
+
+    function handleQuickUnitChipClick(unitId, estName, estado) {
+      if (estado === 'En intervención (QTH)') {
+        openQthDetalleModal(unitId);
+      } else {
+        openNovedadModal(unitId);
+      }
+    }
+
+    function openGuardiaEstacionModal(estName) {
+      const key = normalizeBaseName(estName || 'SIN ESTACIÓN');
+      document.getElementById('ge-estacion-key').value = key;
+      document.getElementById('modal-ge-title').textContent = key;
+      document.getElementById('ge-bulk-input').value = '';
+      renderGuardiaEstacionModalBody();
+      const m = document.getElementById('modal-guardia-estacion');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeGuardiaEstacionModal() {
+      const m = document.getElementById('modal-guardia-estacion');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function editGuardiaPersonInline(estKey, personId) {
+      const normKey = normalizeBaseName(estKey);
+      const { list, manualDotacion, unitQthCounts } = getStationGuardiaData(normKey);
+      const person = list.find(p => p.id === personId);
+      if (!person) return;
+
+      const nuevoNombre = prompt('Editar Nombre y Apellido del efectivo:', person.nombre || '');
+      if (nuevoNombre === null) return;
+      const trimmed = nuevoNombre.replace(/\s+/g, ' ').trim();
+      if (!trimmed) {
+        showToast('El nombre y apellido no puede quedar vacío');
+        return;
+      }
+
+      const nuevoRol = prompt('Jerarquía / Rol (opcional, ej.: Bombero, Chofer, Of. a Cargo):', person.rol || '');
+      person.nombre = trimmed;
+      if (nuevoRol !== null) person.rol = nuevoRol.replace(/\s+/g, ' ').trim();
+
+      setStationGuardiaData(normKey, list, manualDotacion, unitQthCounts);
+      saveData();
+      renderGuardiaEstacionModalBody();
+      renderTableroVisual();
+      renderTableroRapido();
+      showToast(`Actualizado: ${person.nombre}`);
+    }
+
+    function renderGuardiaEstacionModalBody() {
+      const key = document.getElementById('ge-estacion-key').value;
+      const stats = getStationGuardiaStats(key);
+      document.getElementById('ge-count-total').textContent = stats.totalDotacion;
+      document.getElementById('ge-count-disp').textContent = stats.disp;
+      document.getElementById('ge-count-qth').textContent = stats.qth;
+      document.getElementById('ge-count-franco').textContent = stats.franco;
+      const manualInput = document.getElementById('ge-manual-dotacion');
+      if (manualInput) {
+        manualInput.value = stats.manualDotacion !== null ? stats.manualDotacion : '';
+      }
+
+      const container = document.getElementById('ge-list-container');
+      if (!stats.list.length) {
+        container.innerHTML = '<div class="text-xs text-slate-400 italic p-3 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">Sin nómina individual cargada. Podés fijar el número de dotación arriba o pegar los nombres.</div>';
+        return;
+      }
+
+      container.innerHTML = stats.list.map((p) => {
+        const badge = p.estado === 'qth'
+          ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">🟠 QTH${p.unitInterno ? ' • ' + escapeHTML(p.unitInterno) : ''}</span>`
+          : (p.estado === 'franco'
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">⚪ Franco/Lic.</span>`
+            : `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">🟢 Disponible</span>`);
+
+        return `<div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-slate-800 truncate">${escapeHTML(p.nombre)}${p.rol ? ` <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600">${escapeHTML(p.rol)}</span>` : ''}</div>
+            ${p.qth ? `<div class="text-[10px] text-amber-700 truncate">QTH: ${escapeHTML(p.qth)}</div>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${badge}
+            <button type="button" onclick="editGuardiaPersonInline('${escapeHTML(key)}', '${p.id}')" title="Editar Nombre y Apellido" class="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200">✏️ Editar</button>
+            <select onchange="changeGuardiaPersonEstado('${escapeHTML(key)}', '${p.id}', this.value)" class="text-[11px] font-bold bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5">
+              <option value="disponible" ${p.estado === 'disponible' ? 'selected' : ''}>🟢 Disp.</option>
+              <option value="qth" ${p.estado === 'qth' ? 'selected' : ''}>🟠 QTH</option>
+              <option value="franco" ${p.estado === 'franco' ? 'selected' : ''}>⚪ Franco</option>
+            </select>
+            <button type="button" onclick="removeGuardiaPerson('${escapeHTML(key)}', '${p.id}')" title="Quitar efectivo" class="text-slate-400 hover:text-rose-600 font-bold px-1">✕</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function saveManualDotacionEstacion() {
+      const key = document.getElementById('ge-estacion-key').value;
+      const rawVal = document.getElementById('ge-manual-dotacion').value.trim();
+      const { list, unitQthCounts } = getStationGuardiaData(key);
+      const num = rawVal === '' ? null : Math.max(0, parseInt(rawVal, 10) || 0);
+      setStationGuardiaData(key, list, num, unitQthCounts);
+      saveData();
+      renderGuardiaEstacionModalBody();
+      renderTableroRapido();
+      showToast(num !== null ? `Dotación fijada en ${num} efectivos para ${key}` : `Dotación automática según nómina en ${key}`);
+    }
+
+    function addBulkGuardiaEstacion() {
+      const key = document.getElementById('ge-estacion-key').value;
+      const raw = document.getElementById('ge-bulk-input').value || '';
+      const defaultEstado = document.getElementById('ge-default-estado').value || 'disponible';
+      const lines = raw.split(/\r?\n/).map(l => l.replace(/\t+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+      if (!lines.length) {
+        showToast('Pegá o escribí al menos un efectivo');
+        return;
+      }
+      const { list, manualDotacion, unitQthCounts } = getStationGuardiaData(key);
+      lines.forEach((nombre, i) => {
+        list.push({
+          id: 'GE-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 6),
+          nombre,
+          estado: defaultEstado,
+          unitId: '',
+          unitInterno: '',
+          qth: ''
+        });
+      });
+      setStationGuardiaData(key, list, manualDotacion, unitQthCounts);
+      document.getElementById('ge-bulk-input').value = '';
+      saveData();
+      renderGuardiaEstacionModalBody();
+      renderTableroRapido();
+      showToast(`${lines.length} efectivo(s) cargado(s) en ${key}`);
+    }
+
+    function changeGuardiaPersonEstado(estKey, personId, newEstado) {
+      const { list, manualDotacion, unitQthCounts } = getStationGuardiaData(estKey);
+      const person = list.find(p => p.id === personId);
+      if (!person) return;
+      person.estado = newEstado;
+      if (newEstado !== 'qth') {
+        person.unitId = '';
+        person.unitInterno = '';
+        person.qth = '';
+      }
+      setStationGuardiaData(estKey, list, manualDotacion, unitQthCounts);
+      saveData();
+      renderGuardiaEstacionModalBody();
+      renderTableroRapido();
+    }
+
+    function removeGuardiaPerson(estKey, personId) {
+      const { list, manualDotacion, unitQthCounts } = getStationGuardiaData(estKey);
+      const filtered = list.filter(p => p.id !== personId);
+      setStationGuardiaData(estKey, filtered, manualDotacion, unitQthCounts);
+      saveData();
+      renderGuardiaEstacionModalBody();
+      renderTableroRapido();
+    }
+
+    function clearStationGuardia() {
+      const key = document.getElementById('ge-estacion-key').value;
+      setStationGuardiaData(key, [], null, {});
+      saveData();
+      renderGuardiaEstacionModalBody();
+      renderTableroRapido();
+      showToast(`Dotación y nómina vaciadas en ${key}`);
+    }
+
+    function renderNovDotacionCheckboxes() {
+      const unitId = document.getElementById('nov-unidad')?.value;
+      const listEl = document.getElementById('nov-dotacion-list');
+      const labelEl = document.getElementById('nov-dotacion-estacion-label');
+      if (!listEl || !labelEl) return;
+      const unit = units.find(u => u.id === unitId);
+      if (!unit) {
+        labelEl.textContent = '';
+        listEl.innerHTML = '<span class="text-xs text-slate-400">Seleccioná un móvil primero</span>';
+        return;
+      }
+      const estKey = normalizeBaseName(unit.base || 'SIN ESTACIÓN');
+      const stats = getStationGuardiaStats(estKey);
+      const cantInput = document.getElementById('nov-dotacion-cant');
+      if (cantInput) {
+        const existingUnitCant = stats.unitQthCounts[unit.id];
+        cantInput.value = existingUnitCant !== undefined ? existingUnitCant : '';
+      }
+      labelEl.textContent = `${estKey} — Dotación: ${stats.totalDotacion} | ${stats.disp} disponible(s) en base`;
+      const candidatos = stats.list.filter(p => p.estado === 'disponible' || p.unitId === unit.id);
+      if (!candidatos.length) {
+        listEl.innerHTML = `<div class="col-span-2 text-xs text-slate-500 py-1">Sin nómina individual cargada en <strong>${escapeHTML(estKey)}</strong>. Indicá la <strong>Cant. Dotación</strong> arriba o cargá nombres desde <strong>Dotación</strong>.</div>`;
+        return;
+      }
+      listEl.innerHTML = candidatos.map(p => {
+        const checked = p.unitId === unit.id ? 'checked' : '';
+        return `<label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-amber-50 cursor-pointer text-xs font-semibold text-slate-800">
+          <input type="checkbox" value="${p.id}" ${checked} class="rounded border-slate-300 text-amber-600" />
+          <span class="truncate">${escapeHTML(p.nombre)}</span>
+        </label>`;
+      }).join('');
+    }
+
+    function toggleAllNovDotacion(checked) {
+      document.querySelectorAll('#nov-dotacion-list input[type="checkbox"]').forEach(cb => { cb.checked = checked; });
+    }
+
+    function openQthDetalleModal(unitId) {
+      const unit = units.find(u => u.id === unitId);
+      if (!unit) return;
+      const dateInputEl = document.getElementById('tablero-date') || document.getElementById('panel-date');
+      const selectedDate = (dateInputEl && dateInputEl.value) ? dateInputEl.value : getLocalDateString(new Date());
+      const st = getUnitStatusForDate(unit, selectedDate);
+      const estKey = normalizeBaseName(unit.base || 'SIN ESTACIÓN');
+      const stats = getStationGuardiaStats(estKey);
+      const assigned = stats.list.filter(p => p.unitId === unit.id);
+      const unitCant = Math.max(assigned.length, Number(stats.unitQthCounts[unit.id] || 0));
+
+      document.getElementById('qth-det-unit-id').value = unit.id;
+      document.getElementById('qth-det-title').textContent = `${unit.interno} (${unit.tipo || 'Unidad'})`;
+      document.getElementById('qth-det-estacion').textContent = estKey;
+      document.getElementById('qth-det-motivo').textContent = st.motivo || 'Sin QTH especificado';
+      document.getElementById('qth-det-reten').textContent = `${stats.disp} en base (Dotación total: ${stats.totalDotacion})`;
+
+      const dotEl = document.getElementById('qth-det-dotacion');
+      if (!assigned.length && unitCant > 0) {
+        dotEl.innerHTML = `<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs font-extrabold text-amber-950"><span>🚒 Dotación de salida asignada</span><span>${unitCant} efectivo(s) en QTH</span></div>`;
+      } else if (!assigned.length) {
+        dotEl.innerHTML = '<div class="text-xs text-slate-500 italic p-2.5 rounded-lg bg-slate-50 border border-slate-200">Sin dotación vinculada a este móvil. Usá "Editar Novedad / Dotación" para cargar cantidad o efectivos.</div>';
+      } else {
+        dotEl.innerHTML = assigned.map(p => `
+          <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-amber-50/70 border border-amber-200 text-xs font-bold text-slate-800">
+            <span>🟠 ${escapeHTML(p.nombre)}</span>
+            <span class="text-[10px] font-extrabold text-amber-800">En QTH</span>
+          </div>
+        `).join('');
+      }
+
+      const m = document.getElementById('modal-qth-detalle');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeQthDetalleModal() {
+      const m = document.getElementById('modal-qth-detalle');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function editQthNovedadFromModal() {
+      const unitId = document.getElementById('qth-det-unit-id').value;
+      closeQthDetalleModal();
+      openNovedadModal(unitId, 'En intervención (QTH)');
+    }
+
+    function returnUnitToBaseNow() {
+      const unitId = document.getElementById('qth-det-unit-id').value;
+      const unit = units.find(u => u.id === unitId);
+      if (!unit) return;
+      const selectedDate = document.getElementById('tablero-date')?.value || document.getElementById('panel-date')?.value || getLocalDateString(new Date());
+      const fechaHora = getLocalDateTimeInputString(selectedDate, new Date());
+
+      novedades.push({
+        id: 'NOV-' + Date.now(),
+        unitId: unit.id,
+        estado: 'En servicio',
+        disponible: true,
+        fechaHora,
+        motivo: 'Regresó de QTH a base — En servicio',
+        operador: 'Puesto Comando'
+      });
+
+      const estKey = normalizeBaseName(unit.base || 'SIN ESTACIÓN');
+      const { list: roster, manualDotacion, unitQthCounts } = getStationGuardiaData(estKey);
+      let liberados = 0;
+      roster.forEach(p => {
+        if (p.unitId === unit.id) {
+          p.estado = 'disponible';
+          p.unitId = '';
+          p.unitInterno = '';
+          p.qth = '';
+          liberados++;
+        }
+      });
+      const prevCant = Number(unitQthCounts[unit.id] || 0);
+      if (prevCant > liberados) liberados = prevCant;
+      delete unitQthCounts[unit.id];
+      setStationGuardiaData(estKey, roster, manualDotacion, unitQthCounts);
+
+      saveData();
+      closeQthDetalleModal();
+      renderTableroVisual();
+      renderTableroRapido();
+      renderPanel();
+      renderHistorial();
+      showToast(`${unit.interno} regresó a base (${liberados} efectivo/s liberado/s)`);
+    }
+
+    function buildEstacionPersonalDropdownHTML(estName, estPairs, pStats) {
+      const safeEst = escapeHTML(estName);
+      const dotacionesPorMovil = estPairs
+        .map(({ unit, st }) => {
+          const crew = pStats.list.filter(p => p.unitId === unit.id);
+          const count = Math.max(crew.length, Number(pStats.unitQthCounts[unit.id] || 0));
+          if (!count && st.estado !== 'En intervención (QTH)') return '';
+          const nombres = crew.length
+            ? crew.map(c => `${escapeHTML(c.nombre)}${c.rol ? ` (${escapeHTML(c.rol)})` : ''}`).join(', ')
+            : `${count} efectivo(s) asignado(s)`;
+          return `<div class="flex items-start justify-between gap-1.5 py-0.5 border-b border-slate-100 last:border-b-0">
+            <span class="font-extrabold text-slate-800 shrink-0">${escapeHTML(formatCompactInterno(unit.interno))}:</span>
+            <span class="text-slate-600 text-right">${nombres}</span>
+          </div>`;
+        })
+        .filter(Boolean)
+        .join('');
+
+      const nominaEstacion = pStats.list.length
+        ? pStats.list.map(p => {
+            const estadoIcon = p.estado === 'qth'
+              ? `🟠 ${p.unitInterno ? escapeHTML(p.unitInterno) : 'QTH'}`
+              : (p.estado === 'franco' ? '⚪ Franco' : '🟢 Base');
+            return `<div class="flex items-center justify-between gap-1.5 py-0.5 border-b border-slate-100 last:border-b-0">
+              <button type="button" onclick="editGuardiaPersonInline('${safeEst}', '${p.id}')" class="text-left font-semibold text-slate-800 hover:text-blue-700 truncate" title="Clic para editar Nombre y Apellido">
+                ${escapeHTML(p.nombre)}${p.rol ? ` <span class="text-[9.5px] text-slate-500">[${escapeHTML(p.rol)}]</span>` : ''}
+              </button>
+              <span class="text-[9.5px] font-bold shrink-0">${estadoIcon}</span>
+            </div>`;
+          }).join('')
+        : '<div class="text-[10px] text-slate-400 italic">Sin nombres cargados en esta estación.</div>';
+
+      return `<details class="mt-1 rounded-md bg-white/90 border border-slate-200/80 text-[10px]">
+        <summary class="cursor-pointer select-none px-2 py-1 font-bold text-slate-700 hover:bg-slate-100 rounded-md flex items-center justify-between">
+          <span>👥 Gente y Dotaciones (${pStats.list.length} cargados)</span>
+          <span class="text-[9px] text-blue-700 font-extrabold">Ver / Editar</span>
+        </summary>
+        <div class="p-2 space-y-1.5 border-t border-slate-100 max-h-36 overflow-y-auto">
+          ${dotacionesPorMovil ? `<div class="space-y-0.5"><div class="text-[9.5px] font-black uppercase text-amber-800">🚒 Dotaciones en Móviles</div>${dotacionesPorMovil}</div>` : ''}
+          <div class="space-y-0.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[9.5px] font-black uppercase text-slate-600">👮 Personal de Estación</span>
+              <button type="button" onclick="openGuardiaEstacionModal('${safeEst}')" class="text-[9.5px] font-extrabold text-blue-600 hover:underline">+ Cargar / Gestionar</button>
+            </div>
+            ${nominaEstacion}
+          </div>
+        </div>
+      </details>`;
+    }
+
     function renderTableroRapido() {
       const grid = document.getElementById('tablero-rapido-grid');
       if (!grid) return;
       const dateInputEl = document.getElementById('tablero-date') || document.getElementById('panel-date');
       const selectedDate = (dateInputEl && dateInputEl.value) ? dateInputEl.value : getLocalDateString(new Date());
+      const q = (document.getElementById('rapido-search')?.value || '').trim().toLowerCase();
 
       const zonas = getTableroRapidoZonas();
+      let globalDot = 0;
+      let globalDisp = 0;
+      let globalQth = 0;
+
+      const allEval = units.map(u => ({ u, st: getUnitStatusForDate(u, selectedDate) }));
+      const totMov = allEval.length;
+      const totPS = allEval.filter(x => x.st.disponible).length;
+      const totQTH = allEval.filter(x => x.st.estado === 'En intervención (QTH)').length;
+      const totFS = allEval.filter(x => !x.st.disponible && x.st.estado !== 'En intervención (QTH)').length;
+      const cntType = (kw) => allEval.filter(x => String(x.u.tipo || '').toUpperCase().includes(kw) && x.st.disponible).length;
+      const totType = (kw) => allEval.filter(x => String(x.u.tipo || '').toUpperCase().includes(kw)).length;
 
       grid.innerHTML = zonas.map(z => {
         const rawItems = units.filter(u => z.match(normalizeBaseName(u.base)));
@@ -4198,37 +5988,136 @@
           rawItems,
           (a, b) => compareBasesOperativo(a.base, b.base) || a.interno.localeCompare(b.interno)
         );
+
+        const estMap = new Map();
+        items.forEach(u => {
+          const st = getUnitStatusForDate(u, selectedDate);
+          const isQth = st.estado === 'En intervención (QTH)';
+          if (rapidoStatusFilter === 'ok' && !st.disponible) return;
+          if (rapidoStatusFilter === 'qth' && !isQth) return;
+          if (rapidoStatusFilter === 'fs' && (st.disponible || isQth)) return;
+          const estName = normalizeBaseName(u.base || 'SIN ESTACIÓN');
+          const pStats = getStationGuardiaStats(estName);
+          if (q) {
+            const persHay = pStats.list.map(p => `${p.nombre} ${p.rol || ''}`).join(' ');
+            const hay = `${estName} ${u.interno} ${u.tipo || ''} ${st.estado} ${st.motivo} ${persHay}`.toLowerCase();
+            if (!hay.includes(q)) return;
+          }
+          if (!estMap.has(estName)) estMap.set(estName, []);
+          estMap.get(estName).push({ unit: u, st });
+        });
+
+        const sortedEstaciones = [...estMap.entries()].sort((a, b) => compareBasesOperativo(a[0], b[0]));
         const safeZoneKey = escapeHTML(z.key);
         const safeDefaultBase = escapeHTML(z.defaultBase);
-        const chips = items.map(u => {
-          const st = getUnitStatusForDate(u, selectedDate);
-          const cls = st.disponible
-            ? (st.estado === 'Reserva' ? 'bg-teal-100 text-teal-900 border-teal-300' : 'bg-emerald-100 text-emerald-900 border-emerald-300')
-            : 'bg-rose-100 text-rose-900 border-rose-300';
-          return `<button type="button"
-            draggable="true"
-            data-unit-id="${u.id}"
-            data-container-key="${safeZoneKey}"
-            data-default-base="${safeDefaultBase}"
-            ondragstart="handleUnitDragStart(event, '${u.id}', this.dataset.containerKey, 'rapido')"
-            ondragend="handleUnitDragEnd(event)"
-            ondragover="handleUnitDragOver(event, '${u.id}', this.dataset.containerKey, true)"
-            ondrop="handleUnitDrop(event, '${u.id}', this.dataset.containerKey, 'rapido', this.dataset.defaultBase, true)"
-            onclick="openNovedadModal('${u.id}')"
-            title="${escapeHTML(normalizeBaseName(u.base))} — ${escapeHTML(st.estado)}: ${escapeHTML(st.motivo)} (Arrastrá para mover solo este móvil)"
-            class="unit-draggable px-2.5 py-1.5 rounded-lg border text-xs font-extrabold ${cls} hover:brightness-95 transition-all inline-flex items-center gap-1">
-            <span class="opacity-50 text-[10px]">⋮⋮</span>
-            <span>${escapeHTML(u.interno)}</span>
-          </button>`;
+        const totalVisibles = sortedEstaciones.reduce((acc, [, arr]) => acc + arr.length, 0);
+
+        const estacionesHTML = sortedEstaciones.map(([estName, estPairs]) => {
+          const safeEstName = escapeHTML(estName);
+          const estContainerKey = `${z.key}::${estName}`;
+          const safeEstKey = escapeHTML(estContainerKey);
+          const dispCount = estPairs.filter(x => x.st.disponible).length;
+          const qthUnitCount = estPairs.filter(x => x.st.estado === 'En intervención (QTH)').length;
+          const fsCount = estPairs.length - dispCount - qthUnitCount;
+
+          const pStats = getStationGuardiaStats(estName);
+          globalDot += pStats.totalDotacion;
+          globalDisp += pStats.disp;
+          globalQth += pStats.qth;
+
+          const chips = estPairs.map(({ unit: u, st }) => {
+            const isQth = st.estado === 'En intervención (QTH)';
+            const assignedCrew = pStats.list.filter(p => p.unitId === u.id);
+            const crewCount = Math.max(assignedCrew.length, Number(pStats.unitQthCounts[u.id] || 0));
+            const cls = isQth
+              ? 'bg-amber-100 text-amber-950 border-amber-400 ring-1 ring-amber-300'
+              : (st.disponible
+                ? (st.estado === 'Reserva' ? 'bg-teal-100 text-teal-900 border-teal-300' : 'bg-emerald-100 text-emerald-900 border-emerald-300')
+                : 'bg-rose-100 text-rose-900 border-rose-300');
+
+            const shortLabel = formatCompactInterno(u.interno);
+            const crewNames = assignedCrew.length
+              ? ` | Dotación (${assignedCrew.length}): ${assignedCrew.map(c => c.nombre).join(', ')}`
+              : '';
+            const fullTooltip = `${u.interno} (${estName}) — ${st.estado}: ${st.motivo}${crewNames}`;
+
+            return `<button type="button"
+              draggable="true"
+              data-unit-id="${u.id}"
+              data-container-key="${safeZoneKey}"
+              data-default-base="${safeEstName}"
+              ondragstart="handleUnitDragStart(event, '${u.id}', this.dataset.containerKey, 'rapido')"
+              ondragend="handleUnitDragEnd(event)"
+              ondragover="handleUnitDragOver(event, '${u.id}', this.dataset.containerKey, true)"
+              ondrop="handleUnitDrop(event, '${u.id}', this.dataset.containerKey, 'rapido', this.dataset.defaultBase, true)"
+              onclick="handleQuickUnitChipClick('${u.id}', '${safeEstName}', '${escapeHTML(st.estado)}')"
+              title="${escapeHTML(fullTooltip)}"
+              style="font-size: 11px; padding: 2px 5px;"
+              class="unit-draggable rounded border font-extrabold ${cls} hover:brightness-95 transition-all flex items-center justify-between gap-0.5 min-w-0">
+              <span class="truncate">${isQth ? '🟠 ' : ''}${escapeHTML(shortLabel)}</span>
+              ${crewCount > 0 ? `<span class="text-[9px] font-black px-1 rounded bg-amber-600 text-white shrink-0">${crewCount}</span>` : ''}
+            </button>`;
+          }).join('');
+
+          const dropdownHTML = buildEstacionPersonalDropdownHTML(estName, estPairs, pStats);
+
+          return `<div data-container-key="${safeEstKey}" data-default-base="${safeEstName}"
+            ondragover="handleContainerDragOver(event, this.dataset.containerKey)"
+            ondrop="handleContainerDrop(event, '${safeZoneKey}', 'rapido', this.dataset.defaultBase)"
+            style="padding: 6px 8px; margin-bottom: 3px;"
+            class="rounded-lg border border-slate-200/90 bg-slate-50/80 space-y-1 transition-colors">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10.5px] font-extrabold uppercase tracking-tight text-slate-800 truncate" title="${safeEstName}">${safeEstName}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <span title="Dotación total de guardia / Disponibles en base / En QTH" class="text-[9.5px] font-extrabold px-1.5 py-0.2 rounded bg-sky-50 text-sky-950 border border-sky-200">👮 Dot: ${pStats.totalDotacion} (${pStats.disp} Base · ${pStats.qth} QTH)</span>
+                <button type="button" onclick="openGuardiaEstacionModal('${safeEstName}')" title="Cargar dotación o personal de guardia" class="text-[9.5px] font-extrabold px-1.5 py-0.2 rounded bg-blue-600 text-white hover:bg-blue-700">Dotación</button>
+                <span class="text-[10px] font-bold px-1 py-0.2 rounded bg-white text-slate-700 border border-slate-200">${dispCount}/${estPairs.length}</span>
+                ${qthUnitCount > 0 ? `<span class="text-[9.5px] font-extrabold px-1 py-0.2 rounded bg-amber-500 text-white">${qthUnitCount} QTH</span>` : ''}
+                ${fsCount > 0 ? `<span class="text-[9.5px] font-extrabold px-1 py-0.2 rounded bg-rose-600 text-white">${fsCount} F/S</span>` : ''}
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-1 min-h-[22px]">${chips}</div>
+            ${dropdownHTML}
+          </div>`;
         }).join('');
-        return `<div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-            <h4 class="text-xs font-extrabold uppercase text-slate-900">${escapeHTML(z.titulo)}</h4>
-            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${items.length}</span>
+
+        return `<div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-1.5 border-b border-slate-100 pb-1">
+            <h4 class="text-[11px] font-extrabold uppercase text-slate-900 truncate">${escapeHTML(z.titulo)}</h4>
+            <span class="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-700 shrink-0">${totalVisibles}</span>
           </div>
-          <div data-container-key="${safeZoneKey}" data-default-base="${safeDefaultBase}" ondragover="handleContainerDragOver(event, this.dataset.containerKey)" ondrop="handleContainerDrop(event, this.dataset.containerKey, 'rapido', this.dataset.defaultBase)" class="flex flex-wrap gap-1.5 min-h-[40px] rounded-xl p-1 transition-colors">${chips || '<span class="text-xs text-slate-400">Arrastrá unidades aquí o sin unidades en esta zona</span>'}</div>
+          <div data-container-key="${safeZoneKey}" data-default-base="${safeDefaultBase}"
+            ondragover="handleContainerDragOver(event, this.dataset.containerKey)"
+            ondrop="handleContainerDrop(event, '${safeZoneKey}', 'rapido', this.dataset.defaultBase)"
+            class="min-h-[32px] rounded-lg transition-colors">
+            ${estacionesHTML || '<span class="text-[11px] text-slate-400">Sin unidades para este filtro</span>'}
+          </div>
         </div>`;
       }).join('');
+
+      const globalBadge = document.getElementById('rapido-global-pers-badge');
+      if (globalBadge) {
+        globalBadge.textContent = `👮 Dotación: ${globalDot} | Base: ${globalDisp} | QTH: ${globalQth}`;
+      }
+      const resumenBar = document.getElementById('rapido-resumen-bar');
+      if (resumenBar) {
+        resumenBar.innerHTML = `
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-extrabold uppercase tracking-wider text-slate-400 mr-1">📊 RESUMEN OPERATIVO:</span>
+            <span class="px-2 py-0.5 rounded bg-slate-800 font-bold">Flota: ${totPS}/${totMov}</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">Autobombas: ${cntType('AUTOBOMBA')}/${totType('AUTOBOMBA')}</span>
+            <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">Cisternas: ${cntType('CISTERNA')}/${totType('CISTERNA')}</span>
+            <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-bold">Hidro: ${cntType('HIDRO')}/${totType('HIDRO')}</span>
+            <span class="px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 font-bold">Ranger: ${cntType('RANGER')}/${totType('RANGER')}</span>
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">🟠 En QTH: ${totQTH}</span>
+            <span class="px-2 py-0.5 rounded bg-rose-500/25 text-rose-300 font-bold">🔴 F/S: ${totFS}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 font-extrabold">👮 Dotación: ${globalDot} (${globalDisp} Base / ${globalQth} QTH)</span>
+            <button type="button" onclick="copiarResumen()" class="px-2.5 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold transition-colors">📋 Copiar Resumen</button>
+          </div>
+        `;
+      }
     }
 
     function handleSpreadsheetFileUpload(event) {
@@ -4872,7 +6761,11 @@
           });
 
         if (!moviles.length) return;
-        lines.push('*' + dep + '*');
+        const pStats = typeof getStationGuardiaStats === 'function' ? getStationGuardiaStats(dep) : null;
+        const dotStr = (pStats && (pStats.totalDotacion > 0 || pStats.disp > 0 || pStats.qth > 0))
+          ? ` — Dotación: ${pStats.totalDotacion} (${pStats.disp} Base / ${pStats.qth} QTH)`
+          : '';
+        lines.push('*' + dep + '*' + dotStr);
         moviles.forEach(({ unit, st }) => {
           const det = st.motivo && st.motivo !== 'Estado base inicial' ? ' - ' + st.motivo : '';
           lines.push('• ' + unit.tipo + ': ' + unit.interno + ' [' + st.estado + ']' + det);
@@ -4923,8 +6816,12 @@
           });
 
         if (!moviles.length) return;
+        const pStatsW = typeof getStationGuardiaStats === 'function' ? getStationGuardiaStats(dep) : null;
+        const dotStrW = (pStatsW && (pStatsW.totalDotacion > 0 || pStatsW.disp > 0 || pStatsW.qth > 0))
+          ? ` — Dotación: ${pStatsW.totalDotacion} (${pStatsW.disp} Base / ${pStatsW.qth} QTH)`
+          : '';
         children.push(new Paragraph({
-          children: [new TextRun({ text: dep, bold: true, size: 24 })],
+          children: [new TextRun({ text: dep + dotStrW, bold: true, size: 24 })],
           spacing: { before: 240, after: 80 }
         }));
 
@@ -4967,6 +6864,8 @@
       renderMateriales();
       renderPersonal();
       renderServicios();
+      renderDirectivas();
+      renderSCI();
       updateImportPlaceholder();
     }
 
