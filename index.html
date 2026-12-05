@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control Operativo de Flota - Bitácora y Tablero Visual (v4.4.4.9)</title>
+  <title>Control Operativo de Flota - Bitácora, Tablero Visual y SCI Táctico (v4.5.1)</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
@@ -89,6 +92,18 @@
     html.dark .chip-res-gradient { background: linear-gradient(90deg, rgba(20, 184, 166, 0.24) 0%, rgba(17, 24, 39, 0.95) 100%) !important; }
     html.dark .chip-fs-gradient { background: linear-gradient(90deg, rgba(225, 29, 72, 0.28) 0%, rgba(17, 24, 39, 0.95) 100%) !important; }
     html.dark .chip-taller-gradient { background: linear-gradient(90deg, rgba(245, 158, 11, 0.26) 0%, rgba(17, 24, 39, 0.95) 100%) !important; }
+  
+    /* SCI Mapa Táctico y Croquis */
+    #sci-leaflet-map { z-index: 1; }
+    .sci-tactical-pin {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; font-weight: 900; font-size: 11px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.45); border: 2px solid #ffffff;
+      color: #ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+      white-space: nowrap; padding: 2px 7px;
+    }
+    .leaflet-popup-content-wrapper { border-radius: 12px !important; }
+
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -766,23 +781,81 @@
 
       <!-- VISTA 10: PUESTO COMANDO (SCI) -->
       <section id="view-sci" class="hidden p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-5">
+        <!-- CABECERA DEL INCIDENTE -->
         <div class="bg-slate-900 text-white p-5 sm:p-6 rounded-2xl shadow-lg border border-slate-800 space-y-4">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-            <div><span class="text-xs font-extrabold uppercase text-amber-400">Sistema de Comando de Incidentes (SCI)</span><h2 class="text-xl sm:text-2xl font-black mt-0.5">Puesto Comando en Escena</h2></div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold uppercase text-amber-400">Sistema de Comando de Incidentes (SCI)</span>
+                <span id="sci-timer-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/40">⏱️ Tiempo Escena: 00:00:00</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-black mt-0.5">Puesto Comando en Escena, Mapa Táctico y Croquis</h2>
+            </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="copySCITelegramReport()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white">Copiar Parte SCI (Telegram)</button>
-              <button type="button" onclick="exportSCIExcel()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 text-slate-950">📊 Exportar Excel (.xlsx)</button>
-              <button type="button" onclick="clearSCIScene()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600/20 text-rose-300 border border-rose-500/40">Nuevo Incidente</button>
+              <button type="button" onclick="copySCITelegramReport()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white">Copiar Parte SCI (Telegram)</button>
+              <button type="button" onclick="exportSCIExcel()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950">📊 Exportar Excel (.xlsx)</button>
+              <button type="button" onclick="clearSCIScene()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/40">Nuevo Incidente</button>
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Carátula / Tipo de Incidente</label><input type="text" id="sci-caratula" oninput="saveSCIData()" class="w-full text-sm font-bold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
-            <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">QTH Exacto</label><input type="text" id="sci-qth" oninput="saveSCIData()" class="w-full text-sm font-bold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
-            <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Comandante del Incidente (C.I.)</label><input type="text" id="sci-ci" oninput="saveSCIData()" class="w-full text-sm font-bold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
-            <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Canal / Frecuencia Táctica</label><input type="text" id="sci-canal" oninput="saveSCIData()" class="w-full text-sm font-bold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <div class="lg:col-span-2">
+              <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Carátula / Tipo de Incidente</label>
+              <input type="text" id="sci-caratula" oninput="saveSCIData()" placeholder="Ej.: Incendio en depósito industrial / Estructura" class="w-full text-sm font-bold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">QTH Exacto (Buscar en Mapa)</label>
+              <div class="flex gap-1.5">
+                <input type="text" id="sci-qth" oninput="saveSCIData()" onkeydown="if(event.key==='Enter'){event.preventDefault(); geocodeSCIQTH();}" placeholder="Ej.: Av. Corrientes 3500, CABA" class="w-full text-sm font-bold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+                <button type="button" onclick="geocodeSCIQTH()" title="Ubicar QTH en el mapa táctico" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shrink-0">📍 Ubicar</button>
+                <button type="button" onclick="openQTHInMapaBA()" title="Abrir QTH en Mapa Oficial de Buenos Aires (GCBA)" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-600 hover:bg-sky-500 text-white shrink-0">🗺️ Mapa BA</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Comandante Incidente (C.I.)</label>
+              <input type="text" id="sci-ci" oninput="saveSCIData()" placeholder="Jerarquía y Apellido" class="w-full text-sm font-bold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Canal / Frecuencia Táctica</label>
+              <input type="text" id="sci-canal" oninput="saveSCIData()" placeholder="Ej.: Canal 2 Táctico" class="w-full text-sm font-bold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+          </div>
+
+          <!-- DATOS COMPLEMENTARIOS DEL PC (HORA INICIO, NIVEL ALARMA, PC UBICACIÓN, ÁREA ESPERA, OBJETIVOS/RIESGOS) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 pt-2 border-t border-slate-800/80">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Hora Inicio Incidente</label>
+              <input type="time" id="sci-hora-inicio" oninput="saveSCIData()" class="w-full text-xs font-bold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Nivel / Alarma</label>
+              <select id="sci-nivel-alarma" onchange="saveSCIData()" class="w-full text-xs font-extrabold bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-amber-300">
+                <option value="1ra Alarma (Local)">1ra Alarma (Local)</option>
+                <option value="2da Alarma (Refuerzo)">2da Alarma (Refuerzo)</option>
+                <option value="3ra Alarma (Gran Magnitud)">3ra Alarma (Gran Magnitud)</option>
+                <option value="Alerta Especial / HAZMAT">Alerta Especial / HAZMAT</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Ubicación Puesto Comando (PC)</label>
+              <input type="text" id="sci-pc-ubicacion" oninput="saveSCIData()" placeholder="Ej.: Esq. Sur a 80m viento arriba" class="w-full text-xs bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Área de Espera (E) / ACV</label>
+              <input type="text" id="sci-area-espera" oninput="saveSCIData()" placeholder="Ej.: Espera: Av. Rivadavia / ACV: Plaza" class="w-full text-xs bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Jefe Operaciones / Seguridad</label>
+              <input type="text" id="sci-staff" oninput="saveSCIData()" placeholder="Op.: ... | Seg.: ..." class="w-full text-xs bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Riesgos / Hidrantes / Corte Luz-Gas</label>
+              <input type="text" id="sci-riesgos" oninput="saveSCIData()" placeholder="Ej.: Techo chapa, Edenor/Metrogas OK" class="w-full text-xs bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-rose-200" />
+            </div>
           </div>
         </div>
 
+        <!-- KPIs -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           <div class="bg-slate-900 text-white p-3.5 rounded-xl shadow-sm"><p class="text-[10px] font-bold uppercase text-slate-400">Efectivos en Escena</p><p id="sci-kpi-efectivos" class="text-2xl font-black text-amber-400 tabular-nums mt-0.5">0</p></div>
           <div class="bg-blue-600 text-white p-3.5 rounded-xl shadow-sm"><p class="text-[10px] font-bold uppercase text-blue-100">Móviles Activos</p><p id="sci-kpi-moviles" class="text-2xl font-black tabular-nums mt-0.5">0</p></div>
@@ -792,6 +865,150 @@
           <div class="bg-purple-600 text-white p-3.5 rounded-xl shadow-sm"><p class="text-[10px] font-bold uppercase text-purple-100">Apoyo / Rescate / Ext.</p><p id="sci-kpi-apoyo" class="text-2xl font-black tabular-nums mt-0.5">0</p></div>
         </div>
 
+        <!-- MÓDULO TÁCTICO: MAPA DE INTERVENCIÓN + CROQUIS DE ESCENA -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="text-base">🗺️</span>
+              <div>
+                <h3 class="text-sm font-extrabold uppercase tracking-tight">Mapa Táctico de Intervención y Croquis SCI</h3>
+                <p class="text-[11px] text-slate-400">Marcá frentes (Alfa/Bravo/Charlie/Delta), Puesto Comando (PC), Área de Espera (E), Hidrantes, Víctimas o dibujá el croquis estructural</p>
+              </div>
+            </div>
+            <div class="inline-flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+              <button type="button" onclick="setSCITacticalSubtab('mapa')" id="sci-subtab-mapa" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 shadow-xs transition-all">🌍 Mapa Geográfico + Frentes</button>
+              <button type="button" onclick="setSCITacticalSubtab('croquis')" id="sci-subtab-croquis" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all">✏️ Pizarra Croquis Táctico</button>
+            </div>
+          </div>
+
+          <!-- SUBVISTA 1: MAPA INTERACTIVO (LEAFLET) -->
+          <div id="sci-panel-mapa" class="p-4 space-y-3">
+            <!-- Barra de Herramientas del Mapa -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-extrabold uppercase text-slate-500 mr-1">Herramienta clic en mapa:</span>
+                <button type="button" onclick="setSCIMapTool('pan')" data-maptool="pan" class="sci-maptool-btn px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-900 text-white">✋ Navegar</button>
+                <button type="button" onclick="setSCIMapTool('foco')" data-maptool="foco" class="sci-maptool-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">🔥 Foco / Incidente</button>
+                <button type="button" onclick="setSCIMapTool('pc')" data-maptool="pc" class="sci-maptool-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">⛺ Puesto Comando (PC)</button>
+                <button type="button" onclick="setSCIMapTool('espera')" data-maptool="espera" class="sci-maptool-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-100 text-blue-800 border border-blue-300">🅿️ Área Espera (E)</button>
+                <button type="button" onclick="setSCIMapTool('acv')" data-maptool="acv" class="sci-maptool-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">🏥 ACV / Triage</button>
+                <button type="button" onclick="setSCIMapTool('hidrante')" data-maptool="hidrante" class="sci-maptool-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-100 text-cyan-800 border border-cyan-300">💧 Hidrante / Agua</button>
+                <button type="button" onclick="setSCIMapTool('movil')" data-maptool="movil" class="sci-maptool-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-300">🚒 Móvil / Dotación</button>
+                <button type="button" onclick="setSCIMapTool('frente')" data-maptool="frente" class="sci-maptool-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-orange-100 text-orange-900 border border-orange-300">📐 Línea Frente / Sector</button>
+                <button type="button" onclick="setSCIMapTool('perimetro')" data-maptool="perimetro" class="sci-maptool-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-100 text-purple-900 border border-purple-300">⭕ Perímetro Exclusión</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <select id="sci-map-layer" onchange="changeSCIMapBaseLayer(this.value)" class="text-xs font-bold bg-white border border-slate-300 rounded-lg px-2.5 py-1">
+                  <option value="gcba">🏙️ Callejero CABA (USIG)</option>
+                  <option value="calles">🗺️ Calles (OSM)</option>
+                  <option value="satelite">🛰️ Satélite</option>
+                </select>
+                <button type="button" onclick="centerSCIMapOnFocoOrPC()" title="Centrar mapa en Foco o Puesto Comando" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100">🎯 Centrar</button>
+                <button type="button" onclick="openQTHInMapaBA()" title="Ver ubicación actual en mapa.buenosaires.gob.ar" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-sky-800 border border-sky-300 hover:bg-sky-100">↗️ Mapa BA</button>
+                <button type="button" onclick="clearSCIMapElements()" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Limpiar Mapa</button>
+              </div>
+            </div>
+
+            <!-- Sub-opciones contextuales según herramienta -->
+            <div id="sci-map-tool-options" class="hidden px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="sci-map-tool-hint" class="font-extrabold text-amber-950">Hacé clic en el mapa para ubicar el marcador</span>
+                <input type="text" id="sci-map-custom-label" placeholder="Etiqueta opcional (ej.: Frente Alfa, MB-2674, Boca 110mm)..." class="text-xs font-semibold bg-white border border-amber-300 rounded-lg px-2.5 py-1 min-w-[240px]" />
+                <select id="sci-map-frente-color" class="hidden text-xs font-bold bg-white border border-amber-300 rounded-lg px-2 py-1">
+                  <option value="#ef4444">🔴 Frente Alfa / Ataque</option>
+                  <option value="#3b82f6">🔵 Frente Bravo / Flanco</option>
+                  <option value="#10b981">🟢 Frente Charlie / Contrafrente</option>
+                  <option value="#f59e0b">🟠 Frente Delta / Flanco</option>
+                  <option value="#8b5cf6">🟣 Zona Caliente / Exclusión</option>
+                </select>
+                <div id="sci-map-radius-wrap" class="hidden flex items-center gap-1">
+                  <label class="font-bold text-amber-950">Radio (m):</label>
+                  <input type="number" id="sci-map-radius" value="100" min="10" max="5000" step="10" class="w-20 text-xs font-bold text-center bg-white border border-amber-300 rounded-lg px-2 py-1" />
+                </div>
+              </div>
+              <button type="button" id="sci-btn-finish-poly" onclick="finishSCIMapPolyline()" class="hidden px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-600 text-white">✅ Finalizar Línea de Frente</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+              <div class="lg:col-span-9 relative rounded-xl overflow-hidden border border-slate-300 shadow-inner">
+                <div id="sci-leaflet-map" class="w-full h-[430px] bg-slate-200"></div>
+              </div>
+              <div class="lg:col-span-3 bg-slate-50 rounded-xl border border-slate-200 p-3 flex flex-col justify-between max-h-[430px]">
+                <div class="space-y-2 overflow-y-auto pr-1">
+                  <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                    <h4 class="text-xs font-extrabold uppercase text-slate-800">Elementos en Mapa</h4>
+                    <span id="sci-map-items-count" class="text-[11px] font-bold text-slate-500">0</span>
+                  </div>
+                  <div id="sci-map-items-list" class="space-y-1.5 text-xs">
+                    <p class="text-[11px] text-slate-500 py-4 text-center">Seleccioná una herramienta arriba y hacé clic sobre el mapa para marcar el PC, frentes o móviles.</p>
+                  </div>
+                </div>
+                <div class="pt-2 border-t border-slate-200 text-[10px] text-slate-500 leading-tight">
+                  💡 Podés arrastrar los marcadores para corregir su posición exacta en la cuadra.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUBVISTA 2: PIZARRA DE CROQUIS TÁCTICO -->
+          <div id="sci-panel-croquis" class="hidden p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-extrabold uppercase text-slate-500 mr-1">Dibujo:</span>
+                <button type="button" onclick="setSketchTool('pen')" data-sketchtool="pen" class="sci-sketch-btn px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-900 text-white">✏️ Mano Alzada</button>
+                <button type="button" onclick="setSketchTool('line')" data-sketchtool="line" class="sci-sketch-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700">📏 Línea / Muro</button>
+                <button type="button" onclick="setSketchTool('arrow')" data-sketchtool="arrow" class="sci-sketch-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700">➡️ Flecha Ataque / Viento</button>
+                <button type="button" onclick="setSketchTool('rect')" data-sketchtool="rect" class="sci-sketch-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700">⬜ Edificio / Planta</button>
+                <button type="button" onclick="setSketchTool('circle')" data-sketchtool="circle" class="sci-sketch-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700">⭕ Foco / Zona</button>
+                <button type="button" onclick="setSketchTool('text')" data-sketchtool="text" class="sci-sketch-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700">🔤 Texto</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-extrabold uppercase text-slate-500">Sellos Rápidos:</span>
+                <button type="button" onclick="setSketchStamp('🔥 FOCO')" class="px-2 py-1 rounded-lg text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">🔥 FOCO</button>
+                <button type="button" onclick="setSketchStamp('⛺ PC')" class="px-2 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">⛺ PC</button>
+                <button type="button" onclick="setSketchStamp('🚒 MÓVIL')" class="px-2 py-1 rounded-lg text-xs font-bold bg-blue-100 text-blue-800 border border-blue-300">🚒 MÓVIL</button>
+                <button type="button" onclick="setSketchStamp('💧 HIDRANTE')" class="px-2 py-1 rounded-lg text-xs font-bold bg-cyan-100 text-cyan-800 border border-cyan-300">💧 HID</button>
+                <button type="button" onclick="setSketchStamp('💨 VIENTO')" class="px-2 py-1 rounded-lg text-xs font-bold bg-slate-200 text-slate-800">💨 VIENTO</button>
+                <button type="button" onclick="setSketchStamp('ALFA')" class="px-2 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">ALFA</button>
+                <button type="button" onclick="setSketchStamp('BRAVO')" class="px-2 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">BRAVO</button>
+                <button type="button" onclick="setSketchStamp('CHARLIE')" class="px-2 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">CHARLIE</button>
+                <button type="button" onclick="setSketchStamp('DELTA')" class="px-2 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">DELTA</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="font-bold text-slate-600">Color:</label>
+                <button type="button" onclick="setSketchColor('#dc2626')" class="w-6 h-6 rounded-full bg-red-600 border-2 border-white shadow"></button>
+                <button type="button" onclick="setSketchColor('#2563eb')" class="w-6 h-6 rounded-full bg-blue-600 border-2 border-white shadow"></button>
+                <button type="button" onclick="setSketchColor('#16a34a')" class="w-6 h-6 rounded-full bg-green-600 border-2 border-white shadow"></button>
+                <button type="button" onclick="setSketchColor('#d97706')" class="w-6 h-6 rounded-full bg-amber-600 border-2 border-white shadow"></button>
+                <button type="button" onclick="setSketchColor('#0f172a')" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white shadow"></button>
+                <label class="font-bold text-slate-600 ml-2">Grosor:</label>
+                <select id="sci-sketch-width" class="text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1">
+                  <option value="2">Fino (2px)</option>
+                  <option value="4" selected>Medio (4px)</option>
+                  <option value="7">Grueso (7px)</option>
+                </select>
+                <label class="flex items-center gap-1 font-bold text-slate-700 ml-2 cursor-pointer">
+                  <input type="checkbox" id="sci-sketch-grid" checked onchange="redrawSCISketch()" />
+                  <span>Cuadrícula</span>
+                </label>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="undoSCISketch()" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">↩️ Deshacer</button>
+                <button type="button" onclick="downloadSCISketchPNG()" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-700">💾 Descargar PNG</button>
+                <button type="button" onclick="clearSCISketch()" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">🗑️ Borrar Croquis</button>
+              </div>
+            </div>
+
+            <div class="rounded-xl overflow-hidden border-2 border-slate-300 bg-white shadow-inner">
+              <canvas id="sci-sketch-canvas" width="1200" height="460" class="w-full h-[420px] block cursor-crosshair touch-none"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- DESPACHAR UNIDAD DE FLOTA O APOYO EXTERNO -->
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
           <h3 class="text-xs font-extrabold uppercase text-slate-800">Despachar Unidad de Flota o Apoyo Externo</h3>
           <form onsubmit="handleAddSCIResource(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
@@ -799,12 +1016,13 @@
             <div id="sci-externo-wrap" class="hidden lg:col-span-3"><label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Identificación Apoyo Externo *</label><input type="text" id="sci-externo-nombre" class="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" /></div>
             <div class="lg:col-span-2"><label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Oficial a Cargo</label><input type="text" id="sci-oficial" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" /></div>
             <div class="lg:col-span-1"><label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Efectivos</label><input type="number" id="sci-efectivos" min="0" value="4" class="w-full text-xs font-extrabold text-center bg-slate-50 border border-slate-300 rounded-xl px-2 py-2.5" /></div>
-            <div class="lg:col-span-2"><label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Sector / Tarea</label><input type="text" id="sci-sector" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" /></div>
+            <div class="lg:col-span-2"><label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Sector / Frente</label><input type="text" id="sci-sector" placeholder="Ej.: Frente Alfa / Suministro" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" /></div>
             <div class="lg:col-span-2"><label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Estado Táctico</label><select id="sci-estado-tactico" class="w-full text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5"><option value="En Camino">En Camino</option><option value="Trabajando" selected>Trabajando</option><option value="Base Espera">Base Espera</option><option value="Relevo">Relevo</option><option value="Retirado">Retirado</option></select></div>
             <div class="lg:col-span-1"><button type="submit" class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-blue-600 text-white">+ Sumar</button></div>
           </form>
         </div>
 
+        <!-- TABLA DE RECURSOS ASIGNADOS -->
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
           <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
             <h3 class="text-sm font-extrabold text-slate-900">Unidades y Recursos Asignados al Incidente</h3>
@@ -812,11 +1030,26 @@
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
-              <thead><tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500"><th class="py-3 px-4">Hora Arribo</th><th class="py-3 px-4">Interno / Recurso</th><th class="py-3 px-4">Tipo</th><th class="py-3 px-4">Dependencia</th><th class="py-3 px-4">Oficial a Cargo</th><th class="py-3 px-3 text-center">Efectivos</th><th class="py-3 px-4">Sector / Tarea</th><th class="py-3 px-4">Estado Táctico</th><th class="py-3 px-4 text-right">Quitar</th></tr></thead>
+              <thead><tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500"><th class="py-3 px-4">Hora Arribo</th><th class="py-3 px-4">Interno / Recurso</th><th class="py-3 px-4">Tipo</th><th class="py-3 px-4">Dependencia</th><th class="py-3 px-4">Oficial a Cargo</th><th class="py-3 px-3 text-center">Efectivos</th><th class="py-3 px-4">Sector / Frente</th><th class="py-3 px-4">Estado Táctico</th><th class="py-3 px-4 text-right">Quitar</th></tr></thead>
               <tbody id="sci-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
             </table>
           </div>
           <div id="sci-empty-state" class="py-12 px-6 text-center"><p class="text-sm font-bold text-slate-700">No hay unidades despachadas en este incidente</p></div>
+        </div>
+
+        <!-- BITÁCORA CRONOLÓGICA DE COMANDO (SCI-214) -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">📋 Bitácora Cronológica del Puesto Comando (Decisiones, Cortes, Evolución)</h3>
+              <p class="text-xs text-slate-500">Registro horario de hitos tácticos: circunscripción, extinción, víctimas, cortes de suministro, relevos.</p>
+            </div>
+          </div>
+          <form onsubmit="handleAddSCILogEntry(event)" class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="sci-log-input" placeholder="Ej.: 17:15 hs - Circunscripto el fuego en Frente Alfa; se solicita relevo de dotación..." class="flex-1 text-xs font-medium bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white hover:bg-slate-800 shrink-0">+ Registrar en Bitácora</button>
+          </form>
+          <div id="sci-log-list" class="divide-y divide-slate-100 max-h-56 overflow-y-auto text-xs"></div>
         </div>
       </section>
 
@@ -2745,20 +2978,804 @@
       }).join('');
     }
 
-    // PUESTO COMANDO (SCI)
+    // PUESTO COMANDO (SCI) + MAPA TÁCTICO + CROQUIS + BITÁCORA
+    let sciLeafletMap = null;
+    let sciGcbaLayer = null;
+    let sciOsmLayer = null;
+    let sciSatLayer = null;
+    let sciMapLayersGroup = null;
+    let sciCurrentMapTool = 'pan';
+    let sciPendingPolyPoints = [];
+    let sciPendingPolyPreview = null;
+
+    let sciSketchTool = 'pen';
+    let sciSketchColor = '#dc2626';
+    let sciSketchStampText = '';
+    let sciIsDrawing = false;
+    let sciDrawStartX = 0;
+    let sciDrawStartY = 0;
+    let sciCurrentPenStroke = null;
+    let sciTimerInterval = null;
+
+    function ensureSCIDefaults() {
+      if (!sciState || typeof sciState !== 'object') sciState = {};
+      if (!Array.isArray(sciState.recursos)) sciState.recursos = [];
+      if (!Array.isArray(sciState.mapItems)) sciState.mapItems = [];
+      if (!Array.isArray(sciState.sketchActions)) sciState.sketchActions = [];
+      if (!Array.isArray(sciState.bitacora)) sciState.bitacora = [];
+      if (!sciState.mapCenter) sciState.mapCenter = { lat: -34.6037, lng: -58.3816, zoom: 16 };
+    }
+
     function saveSCIData() {
+      ensureSCIDefaults();
       sciState.caratula = document.getElementById('sci-caratula')?.value || '';
       sciState.qth = document.getElementById('sci-qth')?.value || '';
       sciState.ci = document.getElementById('sci-ci')?.value || '';
       sciState.canal = document.getElementById('sci-canal')?.value || '';
+      sciState.horaInicio = document.getElementById('sci-hora-inicio')?.value || '';
+      sciState.nivelAlarma = document.getElementById('sci-nivel-alarma')?.value || '1ra Alarma (Local)';
+      sciState.pcUbicacion = document.getElementById('sci-pc-ubicacion')?.value || '';
+      sciState.areaEspera = document.getElementById('sci-area-espera')?.value || '';
+      sciState.staff = document.getElementById('sci-staff')?.value || '';
+      sciState.riesgos = document.getElementById('sci-riesgos')?.value || '';
+      updateSCISceneTimer();
       saveData();
     }
+
+    function updateSCISceneTimer() {
+      const badge = document.getElementById('sci-timer-badge');
+      if (!badge) return;
+      const hi = sciState.horaInicio || '';
+      if (!hi || !hi.includes(':')) {
+        badge.textContent = '⏱️ Tiempo Escena: --:--:--';
+        return;
+      }
+      const [hh, mm] = hi.split(':').map(Number);
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+      let diffSec = Math.floor((now - start) / 1000);
+      if (diffSec < 0) diffSec += 86400;
+      const hStr = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+      const mStr = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+      const sStr = String(diffSec % 60).padStart(2, '0');
+      badge.textContent = `⏱️ Tiempo Escena: ${hStr}:${mStr}:${sStr}`;
+    }
+
     function clearSCIScene() {
-      openConfirmModal('Nuevo Incidente SCI', '¿Limpiar la cabecera y los recursos del Puesto Comando actual?', () => {
-        sciState = { caratula: '', qth: '', ci: '', canal: '', recursos: [] };
-        saveData(); renderSCI(); showToast('Puesto Comando reiniciado');
+      openConfirmModal('Nuevo Incidente SCI', '¿Limpiar la cabecera, el mapa táctico, el croquis y los recursos del Puesto Comando actual?', () => {
+        sciState = {
+          caratula: '', qth: '', ci: '', canal: '',
+          horaInicio: '', nivelAlarma: '1ra Alarma (Local)',
+          pcUbicacion: '', areaEspera: '', staff: '', riesgos: '',
+          recursos: [], mapItems: [], sketchActions: [], bitacora: [],
+          mapCenter: { lat: -34.6037, lng: -58.3816, zoom: 16 }
+        };
+        sciPendingPolyPoints = [];
+        saveData();
+        renderSCI();
+        redrawSCISketch();
+        showToast('Puesto Comando reiniciado');
       });
     }
+
+    function setSCITacticalSubtab(tab) {
+      const pMapa = document.getElementById('sci-panel-mapa');
+      const pCroquis = document.getElementById('sci-panel-croquis');
+      const bMapa = document.getElementById('sci-subtab-mapa');
+      const bCroquis = document.getElementById('sci-subtab-croquis');
+      if (!pMapa || !pCroquis) return;
+      if (tab === 'mapa') {
+        pMapa.classList.remove('hidden');
+        pCroquis.classList.add('hidden');
+        bMapa.className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 shadow-xs transition-all';
+        bCroquis.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all';
+        initSCILeafletMap();
+        setTimeout(() => { if (sciLeafletMap) sciLeafletMap.invalidateSize(); }, 80);
+      } else {
+        pCroquis.classList.remove('hidden');
+        pMapa.classList.add('hidden');
+        bCroquis.className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 shadow-xs transition-all';
+        bMapa.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all';
+        initSCISketchCanvas();
+        redrawSCISketch();
+      }
+    }
+
+    // --- MAPA INTERACTIVO LEAFLET (CABA USIG + OSM + SATÉLITE + ENLACE MAPA BA) ---
+    function initSCILeafletMap() {
+      if (!window.L) return;
+      const container = document.getElementById('sci-leaflet-map');
+      if (!container) return;
+      ensureSCIDefaults();
+      if (!sciLeafletMap) {
+        const c = sciState.mapCenter || { lat: -34.6037, lng: -58.3816, zoom: 16 };
+        sciLeafletMap = L.map('sci-leaflet-map').setView([c.lat, c.lng], c.zoom || 16);
+
+        sciGcbaLayer = L.tileLayer('https://servicios.usig.buenosaires.gob.ar/mapcache/tms/1.0.0/amba_con_transporte_3857@GoogleMapsCompatible/{z}/{x}/{y}.png', {
+          tms: true,
+          maxZoom: 19,
+          attribution: '&copy; USIG - Gobierno de la Ciudad de Buenos Aires'
+        });
+
+        sciOsmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap'
+        });
+
+        sciSatLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 19,
+          attribution: '&copy; Esri'
+        });
+
+        // Fallback automático a OSM si falla algún tile de USIG
+        let gcbaErrorCount = 0;
+        sciGcbaLayer.on('tileerror', () => {
+          gcbaErrorCount++;
+          if (gcbaErrorCount >= 4 && sciLeafletMap && sciLeafletMap.hasLayer(sciGcbaLayer)) {
+            sciLeafletMap.removeLayer(sciGcbaLayer);
+            if (!sciLeafletMap.hasLayer(sciOsmLayer)) sciOsmLayer.addTo(sciLeafletMap);
+            const sel = document.getElementById('sci-map-layer');
+            if (sel && sel.value === 'gcba') sel.value = 'calles';
+          }
+        });
+
+        const initialMode = document.getElementById('sci-map-layer')?.value || 'gcba';
+        if (initialMode === 'satelite') {
+          sciSatLayer.addTo(sciLeafletMap);
+        } else if (initialMode === 'calles') {
+          sciOsmLayer.addTo(sciLeafletMap);
+        } else {
+          sciGcbaLayer.addTo(sciLeafletMap);
+        }
+
+        sciMapLayersGroup = L.layerGroup().addTo(sciLeafletMap);
+
+        sciLeafletMap.on('click', handleSCIMapClick);
+        sciLeafletMap.on('moveend', () => {
+          if (!sciLeafletMap) return;
+          const center = sciLeafletMap.getCenter();
+          sciState.mapCenter = { lat: center.lat, lng: center.lng, zoom: sciLeafletMap.getZoom() };
+          saveData();
+        });
+      }
+      renderSCIMapElements();
+      setTimeout(() => { if (sciLeafletMap) sciLeafletMap.invalidateSize(); }, 120);
+    }
+
+    function changeSCIMapBaseLayer(mode) {
+      if (!sciLeafletMap) return;
+      [sciGcbaLayer, sciOsmLayer, sciSatLayer].forEach(layer => {
+        if (layer && sciLeafletMap.hasLayer(layer)) sciLeafletMap.removeLayer(layer);
+      });
+      if (mode === 'satelite' && sciSatLayer) {
+        sciSatLayer.addTo(sciLeafletMap);
+      } else if (mode === 'calles' && sciOsmLayer) {
+        sciOsmLayer.addTo(sciLeafletMap);
+      } else if (sciGcbaLayer) {
+        sciGcbaLayer.addTo(sciLeafletMap);
+      }
+    }
+
+    function centerSCIMapOnFocoOrPC() {
+      initSCILeafletMap();
+      if (!sciLeafletMap) return;
+      const items = sciState.mapItems || [];
+      const target = items.find(i => i.type === 'foco') || items.find(i => i.type === 'pc') || items[0];
+      if (target) {
+        if (target.kind === 'polyline' && target.points?.length) {
+          sciLeafletMap.setView(target.points[0], 17);
+        } else if (typeof target.lat === 'number' && typeof target.lng === 'number') {
+          sciLeafletMap.setView([target.lat, target.lng], 17);
+        }
+        showToast(`Centrado en ${target.label}`);
+      } else {
+        const c = sciState.mapCenter || { lat: -34.6037, lng: -58.3816, zoom: 16 };
+        sciLeafletMap.setView([c.lat, c.lng], c.zoom || 16);
+        showToast('Centrado en vista general');
+      }
+    }
+
+    function openQTHInMapaBA() {
+      ensureSCIDefaults();
+      const qth = (document.getElementById('sci-qth')?.value || sciState.qth || '').trim();
+      const items = sciState.mapItems || [];
+      const target = items.find(i => i.type === 'foco') || items.find(i => i.type === 'pc');
+      const lat = (target && typeof target.lat === 'number') ? target.lat : (sciState.mapCenter?.lat || -34.6037);
+      const lng = (target && typeof target.lng === 'number') ? target.lng : (sciState.mapCenter?.lng || -58.3816);
+      const zoom = sciState.mapCenter?.zoom || 16;
+
+      const params = new URLSearchParams({
+        lat: Number(lat).toFixed(6),
+        lng: Number(lng).toFixed(6),
+        zl: String(zoom)
+      });
+      if (qth) {
+        params.set('buscar', qth);
+      }
+      window.open(`https://mapa.buenosaires.gob.ar/?${params.toString()}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function setSCIMapTool(tool) {
+      sciCurrentMapTool = tool;
+      sciPendingPolyPoints = [];
+      if (sciPendingPolyPreview && sciMapLayersGroup) {
+        sciMapLayersGroup.removeLayer(sciPendingPolyPreview);
+        sciPendingPolyPreview = null;
+      }
+      document.querySelectorAll('.sci-maptool-btn').forEach(btn => {
+        const t = btn.getAttribute('data-maptool');
+        if (t === tool) {
+          btn.classList.add('ring-2', 'ring-slate-900', 'scale-105');
+        } else {
+          btn.classList.remove('ring-2', 'ring-slate-900', 'scale-105');
+        }
+      });
+      const optBox = document.getElementById('sci-map-tool-options');
+      const hint = document.getElementById('sci-map-tool-hint');
+      const colorSel = document.getElementById('sci-map-frente-color');
+      const radWrap = document.getElementById('sci-map-radius-wrap');
+      const finBtn = document.getElementById('sci-btn-finish-poly');
+      if (!optBox) return;
+
+      if (tool === 'pan') {
+        optBox.classList.add('hidden');
+        return;
+      }
+      optBox.classList.remove('hidden');
+      colorSel.classList.toggle('hidden', tool !== 'frente' && tool !== 'perimetro');
+      radWrap.classList.toggle('hidden', tool !== 'perimetro');
+      finBtn.classList.toggle('hidden', tool !== 'frente');
+
+      const hints = {
+        foco: '🔥 Hacé clic en el mapa para marcar el Foco / Incidente:',
+        pc: '⛺ Hacé clic para instalar el Puesto Comando (PC):',
+        espera: '🅿️ Hacé clic para marcar el Área de Espera (E):',
+        acv: '🏥 Hacé clic para ubicar el Área de Concentración de Víctimas (ACV):',
+        hidrante: '💧 Hacé clic para marcar un Hidrante o Fuente de Agua:',
+        movil: '🚒 Hacé clic para posicionar un Móvil / Dotación en calle:',
+        frente: '📐 Hacé clic en 2 o más puntos para trazar la Línea de Frente y luego tocá "Finalizar":',
+        perimetro: '⭕ Hacé clic en el centro para dibujar un Perímetro de Seguridad / Exclusión:'
+      };
+      hint.textContent = hints[tool] || 'Hacé clic en el mapa';
+    }
+
+    function handleSCIMapClick(e) {
+      if (sciCurrentMapTool === 'pan') return;
+      ensureSCIDefaults();
+      const customLbl = (document.getElementById('sci-map-custom-label')?.value || '').trim();
+      const lat = e.latlng.lat;
+      const lng = e.latlng.lng;
+
+      if (sciCurrentMapTool === 'frente') {
+        sciPendingPolyPoints.push([lat, lng]);
+        if (sciPendingPolyPreview && sciMapLayersGroup) sciMapLayersGroup.removeLayer(sciPendingPolyPreview);
+        const col = document.getElementById('sci-map-frente-color')?.value || '#ef4444';
+        sciPendingPolyPreview = L.polyline(sciPendingPolyPoints, { color: col, weight: 6, dashArray: '8, 6' }).addTo(sciMapLayersGroup);
+        return;
+      }
+
+      if (sciCurrentMapTool === 'perimetro') {
+        const col = document.getElementById('sci-map-frente-color')?.value || '#8b5cf6';
+        const rad = Math.max(10, parseInt(document.getElementById('sci-map-radius')?.value, 10) || 100);
+        sciState.mapItems.push({
+          id: 'MAP-' + Date.now(),
+          kind: 'circle',
+          type: 'perimetro',
+          label: customLbl || `Perímetro Exclusión (${rad}m)`,
+          lat, lng, radius: rad, color: col
+        });
+        saveData();
+        renderSCIMapElements();
+        setSCIMapTool('pan');
+        showToast('Perímetro agregado al mapa');
+        return;
+      }
+
+      const defaultLabels = {
+        foco: '🔥 FOCO INCIDENTE',
+        pc: '⛺ PUESTO COMANDO (PC)',
+        espera: '🅿️ ÁREA DE ESPERA (E)',
+        acv: '🏥 ACV / TRIAGE',
+        hidrante: '💧 HIDRANTE',
+        movil: '🚒 MÓVIL EN ESCENA'
+      };
+      sciState.mapItems.push({
+        id: 'MAP-' + Date.now(),
+        kind: 'marker',
+        type: sciCurrentMapTool,
+        label: customLbl || defaultLabels[sciCurrentMapTool] || 'Punto Táctico',
+        lat, lng
+      });
+      if (document.getElementById('sci-map-custom-label')) document.getElementById('sci-map-custom-label').value = '';
+      saveData();
+      renderSCIMapElements();
+      setSCIMapTool('pan');
+      showToast('Marcador táctico agregado');
+    }
+
+    function finishSCIMapPolyline() {
+      if (sciPendingPolyPoints.length < 2) {
+        showToast('Marcá al menos 2 puntos en el mapa para trazar el frente');
+        return;
+      }
+      ensureSCIDefaults();
+      const customLbl = (document.getElementById('sci-map-custom-label')?.value || '').trim();
+      const col = document.getElementById('sci-map-frente-color')?.value || '#ef4444';
+      const colorNames = {
+        '#ef4444': 'Frente Alfa',
+        '#3b82f6': 'Frente Bravo',
+        '#10b981': 'Frente Charlie',
+        '#f59e0b': 'Frente Delta',
+        '#8b5cf6': 'Zona Caliente'
+      };
+      sciState.mapItems.push({
+        id: 'MAP-' + Date.now(),
+        kind: 'polyline',
+        type: 'frente',
+        label: customLbl || colorNames[col] || 'Frente de Intervención',
+        points: [...sciPendingPolyPoints],
+        color: col
+      });
+      sciPendingPolyPoints = [];
+      if (sciPendingPolyPreview && sciMapLayersGroup) {
+        sciMapLayersGroup.removeLayer(sciPendingPolyPreview);
+        sciPendingPolyPreview = null;
+      }
+      if (document.getElementById('sci-map-custom-label')) document.getElementById('sci-map-custom-label').value = '';
+      saveData();
+      renderSCIMapElements();
+      setSCIMapTool('pan');
+      showToast('Frente de intervención trazado');
+    }
+
+    function renderSCIMapElements() {
+      ensureSCIDefaults();
+      const listEl = document.getElementById('sci-map-items-list');
+      const countEl = document.getElementById('sci-map-items-count');
+      const items = sciState.mapItems;
+      if (countEl) countEl.textContent = items.length;
+
+      if (sciMapLayersGroup && window.L) {
+        sciMapLayersGroup.clearLayers();
+        const typeColors = {
+          foco: '#dc2626',
+          pc: '#d97706',
+          espera: '#2563eb',
+          acv: '#059669',
+          hidrante: '#0891b2',
+          movil: '#4f46e5'
+        };
+        items.forEach(item => {
+          if (item.kind === 'marker') {
+            const bg = typeColors[item.type] || '#0f172a';
+            const icon = L.divIcon({
+              className: '',
+              html: `<div class="sci-tactical-pin" style="background:${bg};">${escapeHTML(item.label)}</div>`,
+              iconSize: null,
+              iconAnchor: [45, 14]
+            });
+            const marker = L.marker([item.lat, item.lng], { icon, draggable: true }).addTo(sciMapLayersGroup);
+            marker.bindPopup(`<strong>${escapeHTML(item.label)}</strong><br/><span style="font-size:11px;color:#64748b;">Arrastrá para reubicar</span>`);
+            marker.on('dragend', (ev) => {
+              const pos = ev.target.getLatLng();
+              item.lat = pos.lat;
+              item.lng = pos.lng;
+              saveData();
+            });
+          } else if (item.kind === 'polyline' && Array.isArray(item.points)) {
+            const poly = L.polyline(item.points, { color: item.color || '#ef4444', weight: 6, opacity: 0.9 }).addTo(sciMapLayersGroup);
+            poly.bindPopup(`<strong>${escapeHTML(item.label)}</strong>`);
+            if (item.points.length > 0) {
+              const mid = item.points[Math.floor(item.points.length / 2)];
+              const lblIcon = L.divIcon({
+                className: '',
+                html: `<div class="sci-tactical-pin" style="background:${item.color || '#ef4444'};">${escapeHTML(item.label)}</div>`,
+                iconSize: null
+              });
+              L.marker(mid, { icon: lblIcon, interactive: false }).addTo(sciMapLayersGroup);
+            }
+          } else if (item.kind === 'circle') {
+            const circ = L.circle([item.lat, item.lng], {
+              radius: item.radius || 100,
+              color: item.color || '#8b5cf6',
+              fillColor: item.color || '#8b5cf6',
+              fillOpacity: 0.16,
+              weight: 2.5
+            }).addTo(sciMapLayersGroup);
+            circ.bindPopup(`<strong>${escapeHTML(item.label)}</strong>`);
+          }
+        });
+      }
+
+      if (listEl) {
+        if (!items.length) {
+          listEl.innerHTML = '<p class="text-[11px] text-slate-500 py-4 text-center">Seleccioná una herramienta arriba y hacé clic sobre el mapa para marcar el PC, frentes o móviles.</p>';
+        } else {
+          listEl.innerHTML = items.map(it => `
+            <div class="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-1.5">
+              <button type="button" onclick="focusSCIMapItem('${it.id}')" class="text-left font-bold text-slate-800 hover:text-blue-600 truncate flex-1" title="Centrar en mapa">${escapeHTML(it.label)}</button>
+              <button type="button" onclick="removeSCIMapItem('${it.id}')" class="text-rose-600 hover:bg-rose-50 px-1.5 py-0.5 rounded font-bold shrink-0">✕</button>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    function focusSCIMapItem(id) {
+      if (!sciLeafletMap) return;
+      const it = (sciState.mapItems || []).find(x => x.id === id);
+      if (!it) return;
+      if (it.kind === 'polyline' && it.points?.length) {
+        sciLeafletMap.setView(it.points[0], 17);
+      } else if (typeof it.lat === 'number' && typeof it.lng === 'number') {
+        sciLeafletMap.setView([it.lat, it.lng], 17);
+      }
+    }
+
+    function removeSCIMapItem(id) {
+      sciState.mapItems = (sciState.mapItems || []).filter(x => x.id !== id);
+      saveData();
+      renderSCIMapElements();
+    }
+
+    function clearSCIMapElements() {
+      sciState.mapItems = [];
+      sciPendingPolyPoints = [];
+      saveData();
+      renderSCIMapElements();
+      showToast('Elementos del mapa eliminados');
+    }
+
+    async function geocodeSCIQTH() {
+      const qth = (document.getElementById('sci-qth')?.value || '').trim();
+      if (!qth) { showToast('Ingresá un QTH / dirección primero'); return; }
+      initSCILeafletMap();
+      showToast('Buscando QTH en CABA (USIG / OSM)...');
+
+      const placeQTHMarker = (lat, lng, labelText) => {
+        sciState.mapCenter = { lat, lng, zoom: 17 };
+        if (sciLeafletMap) {
+          sciLeafletMap.setView([lat, lng], 17);
+          setTimeout(() => sciLeafletMap.invalidateSize(), 80);
+        }
+        const existingFoco = (sciState.mapItems || []).find(m => m.type === 'foco');
+        if (existingFoco) {
+          existingFoco.lat = lat;
+          existingFoco.lng = lng;
+          existingFoco.label = `🔥 QTH: ${labelText}`;
+        } else {
+          sciState.mapItems.push({
+            id: 'MAP-' + Date.now(),
+            kind: 'marker',
+            type: 'foco',
+            label: `🔥 QTH: ${labelText}`,
+            lat, lng
+          });
+        }
+        saveData();
+        renderSCIMapElements();
+        showToast(`QTH ubicado: ${labelText}`);
+      };
+
+      // 1) Intentar primero Normalizador Oficial USIG GCBA (reconoce esquinas "X y Y" y alturas CABA)
+      try {
+        const usigResp = await fetch(`https://servicios.usig.buenosaires.gob.ar/normalizar/?direccion=${encodeURIComponent(qth)}&geocodificar=true`);
+        if (usigResp.ok) {
+          const usigData = await usigResp.json();
+          const dir = (usigData.direccionesNormalizadas || []).find(d => d.coordenadas && d.coordenadas.y && d.coordenadas.x);
+          if (dir) {
+            placeQTHMarker(parseFloat(dir.coordenadas.y), parseFloat(dir.coordenadas.x), dir.direccion || qth);
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('USIG fallback a Nominatim:', e);
+      }
+
+      // 2) Fallback a Nominatim OpenStreetMap
+      try {
+        const query = qth.toLowerCase().includes('argentina') || qth.toLowerCase().includes('buenos aires') || qth.toLowerCase().includes('caba')
+          ? qth
+          : `${qth}, Ciudad Autónoma de Buenos Aires, Argentina`;
+        const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+        const data = await resp.json();
+        if (Array.isArray(data) && data.length > 0) {
+          placeQTHMarker(parseFloat(data[0].lat), parseFloat(data[0].lon), qth);
+        } else {
+          showToast('No se encontró exacto; probá con "Mapa BA" o marcá manualmente en el mapa');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Error al geocodificar QTH; marcá el punto manualmente o usá "Mapa BA"');
+      }
+    }
+
+    // --- CROQUIS TÁCTICO (CANVAS HTML5) ---
+    function initSCISketchCanvas() {
+      const canvas = document.getElementById('sci-sketch-canvas');
+      if (!canvas || canvas.dataset.bound === '1') return;
+      canvas.dataset.bound = '1';
+
+      const getCoords = (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+        const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+          x: (clientX - rect.left) * scaleX,
+          y: (clientY - rect.top) * scaleY
+        };
+      };
+
+      const onDown = (ev) => {
+        ev.preventDefault();
+        ensureSCIDefaults();
+        const { x, y } = getCoords(ev);
+        const width = parseInt(document.getElementById('sci-sketch-width')?.value, 10) || 4;
+
+        if (sciSketchTool === 'stamp') {
+          sciState.sketchActions.push({
+            type: 'stamp',
+            text: sciSketchStampText || '🔥 FOCO',
+            x, y,
+            color: sciSketchColor
+          });
+          saveData();
+          redrawSCISketch();
+          return;
+        }
+
+        if (sciSketchTool === 'text') {
+          const txt = prompt('Texto o etiqueta para el croquis (ej.: Depósito 20x40m, Entrada Principal):');
+          if (txt && txt.trim()) {
+            sciState.sketchActions.push({
+              type: 'text',
+              text: txt.trim(),
+              x, y,
+              color: sciSketchColor
+            });
+            saveData();
+            redrawSCISketch();
+          }
+          return;
+        }
+
+        sciIsDrawing = true;
+        sciDrawStartX = x;
+        sciDrawStartY = y;
+        if (sciSketchTool === 'pen') {
+          sciCurrentPenStroke = { type: 'pen', color: sciSketchColor, width, points: [{ x, y }] };
+        }
+      };
+
+      const onMove = (ev) => {
+        if (!sciIsDrawing) return;
+        ev.preventDefault();
+        const { x, y } = getCoords(ev);
+        const width = parseInt(document.getElementById('sci-sketch-width')?.value, 10) || 4;
+        if (sciSketchTool === 'pen' && sciCurrentPenStroke) {
+          sciCurrentPenStroke.points.push({ x, y });
+          redrawSCISketch(sciCurrentPenStroke);
+        } else {
+          redrawSCISketch({
+            type: sciSketchTool,
+            color: sciSketchColor,
+            width,
+            x1: sciDrawStartX,
+            y1: sciDrawStartY,
+            x2: x,
+            y2: y
+          });
+        }
+      };
+
+      const onUp = (ev) => {
+        if (!sciIsDrawing) return;
+        sciIsDrawing = false;
+        const width = parseInt(document.getElementById('sci-sketch-width')?.value, 10) || 4;
+        if (sciSketchTool === 'pen' && sciCurrentPenStroke) {
+          sciState.sketchActions.push(sciCurrentPenStroke);
+          sciCurrentPenStroke = null;
+        } else if (ev.changedTouches || typeof ev.clientX === 'number') {
+          const rect = canvas.getBoundingClientRect();
+          const cx = ev.changedTouches ? ev.changedTouches[0].clientX : ev.clientX;
+          const cy = ev.changedTouches ? ev.changedTouches[0].clientY : ev.clientY;
+          const x2 = (cx - rect.left) * (canvas.width / rect.width);
+          const y2 = (cy - rect.top) * (canvas.height / rect.height);
+          sciState.sketchActions.push({
+            type: sciSketchTool,
+            color: sciSketchColor,
+            width,
+            x1: sciDrawStartX,
+            y1: sciDrawStartY,
+            x2, y2
+          });
+        }
+        saveData();
+        redrawSCISketch();
+      };
+
+      canvas.addEventListener('mousedown', onDown);
+      canvas.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      canvas.addEventListener('touchstart', onDown, { passive: false });
+      canvas.addEventListener('touchmove', onMove, { passive: false });
+      canvas.addEventListener('touchend', onUp);
+    }
+
+    function setSketchTool(tool) {
+      sciSketchTool = tool;
+      document.querySelectorAll('.sci-sketch-btn').forEach(b => {
+        const t = b.getAttribute('data-sketchtool');
+        b.className = t === tool
+          ? 'sci-sketch-btn px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-900 text-white'
+          : 'sci-sketch-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700';
+      });
+    }
+
+    function setSketchStamp(label) {
+      sciSketchTool = 'stamp';
+      sciSketchStampText = label;
+      document.querySelectorAll('.sci-sketch-btn').forEach(b => {
+        b.className = 'sci-sketch-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700';
+      });
+      showToast(`Sello activo: ${label} — Hacé clic en el croquis`);
+    }
+
+    function setSketchColor(hex) {
+      sciSketchColor = hex;
+    }
+
+    function drawSketchActionItem(ctx, act) {
+      ctx.save();
+      ctx.strokeStyle = act.color || '#dc2626';
+      ctx.fillStyle = act.color || '#dc2626';
+      ctx.lineWidth = act.width || 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (act.type === 'pen' && Array.isArray(act.points) && act.points.length) {
+        ctx.beginPath();
+        ctx.moveTo(act.points[0].x, act.points[0].y);
+        for (let i = 1; i < act.points.length; i++) ctx.lineTo(act.points[i].x, act.points[i].y);
+        ctx.stroke();
+      } else if (act.type === 'line') {
+        ctx.beginPath();
+        ctx.moveTo(act.x1, act.y1);
+        ctx.lineTo(act.x2, act.y2);
+        ctx.stroke();
+      } else if (act.type === 'arrow') {
+        ctx.beginPath();
+        ctx.moveTo(act.x1, act.y1);
+        ctx.lineTo(act.x2, act.y2);
+        ctx.stroke();
+        const angle = Math.atan2(act.y2 - act.y1, act.x2 - act.x1);
+        const headLen = 16;
+        ctx.beginPath();
+        ctx.moveTo(act.x2, act.y2);
+        ctx.lineTo(act.x2 - headLen * Math.cos(angle - Math.PI / 6), act.y2 - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(act.x2 - headLen * Math.cos(angle + Math.PI / 6), act.y2 - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+      } else if (act.type === 'rect') {
+        ctx.strokeRect(act.x1, act.y1, act.x2 - act.x1, act.y2 - act.y1);
+      } else if (act.type === 'circle') {
+        const r = Math.hypot(act.x2 - act.x1, act.y2 - act.y1);
+        ctx.beginPath();
+        ctx.arc(act.x1, act.y1, r, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (act.type === 'text') {
+        ctx.font = 'bold 16px Inter, sans-serif';
+        ctx.fillText(act.text || '', act.x, act.y);
+      } else if (act.type === 'stamp') {
+        ctx.font = '900 15px Inter, sans-serif';
+        const metrics = ctx.measureText(act.text || '');
+        const padX = 10, padY = 6, boxW = metrics.width + padX * 2, boxH = 28;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(act.x - boxW / 2, act.y - boxH / 2, boxW, boxH, 8);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(act.text || '', act.x, act.y);
+      }
+      ctx.restore();
+    }
+
+    function redrawSCISketch(previewAction = null) {
+      const canvas = document.getElementById('sci-sketch-canvas');
+      if (!canvas) return;
+      ensureSCIDefaults();
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const showGrid = document.getElementById('sci-sketch-grid')?.checked !== false;
+      if (showGrid) {
+        ctx.save();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= canvas.width; x += 30) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+        for (let y = 0; y <= canvas.height; y += 30) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+        // Rosa de los vientos / Orientación Norte
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 13px Inter, sans-serif';
+        ctx.fillText('⬆ NORTE (N)', canvas.width - 115, 24);
+        ctx.restore();
+      }
+
+      sciState.sketchActions.forEach(act => drawSketchActionItem(ctx, act));
+      if (previewAction) drawSketchActionItem(ctx, previewAction);
+    }
+
+    function undoSCISketch() {
+      ensureSCIDefaults();
+      sciState.sketchActions.pop();
+      saveData();
+      redrawSCISketch();
+    }
+
+    function clearSCISketch() {
+      ensureSCIDefaults();
+      sciState.sketchActions = [];
+      saveData();
+      redrawSCISketch();
+      showToast('Croquis limpio');
+    }
+
+    function downloadSCISketchPNG() {
+      const canvas = document.getElementById('sci-sketch-canvas');
+      if (!canvas) return;
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `Croquis_SCI_${getLocalDateString(new Date())}.png`;
+      a.click();
+      showToast('Croquis descargado como PNG');
+    }
+
+    // --- BITÁCORA CRONOLÓGICA SCI ---
+    function handleAddSCILogEntry(e) {
+      e.preventDefault();
+      ensureSCIDefaults();
+      const inp = document.getElementById('sci-log-input');
+      const txt = (inp?.value || '').trim();
+      if (!txt) return;
+      const hora = new Date().toTimeString().slice(0, 5);
+      sciState.bitacora.unshift({ id: 'LOG-' + Date.now(), hora, texto: txt });
+      inp.value = '';
+      saveData();
+      renderSCIBitacora();
+      showToast('Hito registrado en bitácora');
+    }
+
+    function removeSCILogEntry(id) {
+      sciState.bitacora = (sciState.bitacora || []).filter(x => x.id !== id);
+      saveData();
+      renderSCIBitacora();
+    }
+
+    function renderSCIBitacora() {
+      ensureSCIDefaults();
+      const listEl = document.getElementById('sci-log-list');
+      if (!listEl) return;
+      if (!sciState.bitacora.length) {
+        listEl.innerHTML = '<p class="text-slate-400 py-3 text-center">Sin registros horarios aún.</p>';
+        return;
+      }
+      listEl.innerHTML = sciState.bitacora.map(b => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <div><span class="font-mono font-extrabold text-blue-700 mr-2">[${escapeHTML(b.hora)} hs]</span><span class="text-slate-800">${escapeHTML(b.texto)}</span></div>
+          <button type="button" onclick="removeSCILogEntry('${b.id}')" class="text-rose-600 font-bold px-1.5">✕</button>
+        </div>
+      `).join('');
+    }
+
     function onSCIResourceSelectChange() {
       const val = document.getElementById('sci-recurso-select')?.value || '';
       const extWrap = document.getElementById('sci-externo-wrap');
@@ -2787,7 +3804,7 @@
       ).map(u => ({ unit: u, st: getUnitStatusForDate(u, selectedDate) }));
 
       let html = '<option value="">-- Seleccionar Unidad P/S, Reserva o Apoyo Externo --</option>';
-      html += '<optgroup label="Apoyos Externos / Organismos"><option value="EXT:SAME">🚑 SAME</option><option value="EXT:POLICIA">🚓 Policía de la Ciudad</option><option value="EXT:DEFENSA_CIVIL">🦺 Defensa Civil</option><option value="EXT:AYSA">💧 AySA</option><option value="EXT:OTRO">➕ Otro Apoyo Externo...</option></optgroup>';
+      html += '<optgroup label="Apoyos Externos / Organismos"><option value="EXT:SAME">🚑 SAME</option><option value="EXT:POLICIA">🚓 Policía de la Ciudad</option><option value="EXT:DEFENSA_CIVIL">🦺 Defensa Civil</option><option value="EXT:AYSA">💧 AySA</option><option value="EXT:EDENOR_EDESUR">⚡ Edenor / Edesur</option><option value="EXT:METROGAS">🔥 Metrogas</option><option value="EXT:OTRO">➕ Otro Apoyo Externo...</option></optgroup>';
       html += '<optgroup label="Flota Disponible (Ordenada por Prioridad)">';
       disponibles.forEach(({ unit, st }) => {
         const ofStr = st.operador && st.operador !== '-' ? ` · A/C: ${st.operador}` : '';
@@ -2798,6 +3815,7 @@
     }
     function handleAddSCIResource(e) {
       e.preventDefault();
+      ensureSCIDefaults();
       const selVal = document.getElementById('sci-recurso-select').value;
       if (!selVal) { showToast('Seleccioná una unidad o apoyo externo'); return; }
       const selectedDate = document.getElementById('tablero-date')?.value || getLocalDateString(new Date());
@@ -2810,7 +3828,10 @@
       if (selVal.startsWith('EXT:')) {
         const extType = selVal.split(':')[1];
         const customName = document.getElementById('sci-externo-nombre').value.trim();
-        const labelMap = { SAME: 'SAME', POLICIA: 'Policía de la Ciudad', DEFENSA_CIVIL: 'Defensa Civil', AYSA: 'AySA', OTRO: 'Apoyo Externo' };
+        const labelMap = {
+          SAME: 'SAME', POLICIA: 'Policía de la Ciudad', DEFENSA_CIVIL: 'Defensa Civil',
+          AYSA: 'AySA', EDENOR_EDESUR: 'Edenor / Edesur', METROGAS: 'Metrogas', OTRO: 'Apoyo Externo'
+        };
         const inst = labelMap[extType] || 'Apoyo Externo';
         item = { id: 'SCI-' + Date.now(), unitId: null, horaArribo, interno: customName || inst, tipo: 'Apoyo Externo', dependencia: inst, oficial: oficialInput || '-', efectivos, sector, estadoTactico };
       } else {
@@ -2819,7 +3840,6 @@
         const st = getUnitStatusForDate(unit, selectedDate);
         item = { id: 'SCI-' + Date.now(), unitId: unit.id, horaArribo, interno: unit.interno, tipo: clasificarCategoriaUnidad(unit), dependencia: normalizeBaseName(unit.base), oficial: oficialInput || (st.operador && st.operador !== '-' ? st.operador : '-'), efectivos, sector, estadoTactico };
       }
-      if (!Array.isArray(sciState.recursos)) sciState.recursos = [];
       sciState.recursos.push(item);
       saveData();
       document.getElementById('sci-recurso-select').value = '';
@@ -2841,12 +3861,23 @@
       saveData(); renderSCI(); showToast('Recurso quitado de la escena');
     }
     function renderSCI() {
+      ensureSCIDefaults();
       if (document.getElementById('sci-caratula')) document.getElementById('sci-caratula').value = sciState.caratula || '';
       if (document.getElementById('sci-qth')) document.getElementById('sci-qth').value = sciState.qth || '';
       if (document.getElementById('sci-ci')) document.getElementById('sci-ci').value = sciState.ci || '';
       if (document.getElementById('sci-canal')) document.getElementById('sci-canal').value = sciState.canal || '';
+      if (document.getElementById('sci-hora-inicio')) document.getElementById('sci-hora-inicio').value = sciState.horaInicio || '';
+      if (document.getElementById('sci-nivel-alarma')) document.getElementById('sci-nivel-alarma').value = sciState.nivelAlarma || '1ra Alarma (Local)';
+      if (document.getElementById('sci-pc-ubicacion')) document.getElementById('sci-pc-ubicacion').value = sciState.pcUbicacion || '';
+      if (document.getElementById('sci-area-espera')) document.getElementById('sci-area-espera').value = sciState.areaEspera || '';
+      if (document.getElementById('sci-staff')) document.getElementById('sci-staff').value = sciState.staff || '';
+      if (document.getElementById('sci-riesgos')) document.getElementById('sci-riesgos').value = sciState.riesgos || '';
+
+      updateSCISceneTimer();
+      if (!sciTimerInterval) sciTimerInterval = setInterval(updateSCISceneTimer, 1000);
+
       populateSCIResourceSelect();
-      const recursos = Array.isArray(sciState.recursos) ? sciState.recursos : [];
+      const recursos = sciState.recursos;
       const activos = recursos.filter(r => r.estadoTactico !== 'Retirado');
       const sumEfectivos = activos.reduce((acc, r) => acc + (Number(r.efectivos) || 0), 0);
       const countAutobombas = activos.filter(r => r.tipo.toUpperCase().includes('AUTOBOMBA')).length;
@@ -2860,58 +3891,110 @@
       if (document.getElementById('sci-kpi-hidros')) document.getElementById('sci-kpi-hidros').textContent = countHidros;
       if (document.getElementById('sci-kpi-apoyo')) document.getElementById('sci-kpi-apoyo').textContent = countApoyo;
       if (document.getElementById('sci-table-count')) document.getElementById('sci-table-count').textContent = `${activos.length} activos / ${recursos.length} total`;
+
       const tbody = document.getElementById('sci-table-body');
       const empty = document.getElementById('sci-empty-state');
-      if (!tbody || !empty) return;
-      if (!recursos.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
-      empty.classList.add('hidden');
-      const estadosTacticos = ['En Camino', 'Trabajando', 'Base Espera', 'Relevo', 'Retirado'];
-      tbody.innerHTML = recursos.map(r => {
-        const isRet = r.estadoTactico === 'Retirado';
-        const rowCls = isRet ? 'bg-slate-100/80 opacity-60' : 'hover:bg-slate-50';
-        const stSelect = `<select onchange="updateSCIResourceField('${r.id}', 'estadoTactico', this.value)" class="text-xs font-extrabold rounded-lg px-2 py-1 border ${isRet ? 'bg-slate-200 text-slate-600' : (r.estadoTactico === 'Trabajando' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-amber-50 text-amber-900 border-amber-300')}">${estadosTacticos.map(st => `<option value="${st}" ${r.estadoTactico === st ? 'selected' : ''}>${st}</option>`).join('')}</select>`;
-        return `<tr class="${rowCls}">
-          <td class="py-2.5 px-4 font-mono font-bold text-slate-700">${escapeHTML(r.horaArribo)} hs</td>
-          <td class="py-2.5 px-4 font-black text-slate-900">${escapeHTML(r.interno)}</td>
-          <td class="py-2.5 px-4 font-semibold text-slate-700">${escapeHTML(r.tipo)}</td>
-          <td class="py-2.5 px-4 font-bold text-slate-800">${escapeHTML(r.dependencia)}</td>
-          <td class="py-2.5 px-4"><input type="text" value="${escapeHTML(r.oficial || '')}" onchange="updateSCIResourceField('${r.id}', 'oficial', this.value)" class="w-32 text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1" /></td>
-          <td class="py-2.5 px-3 text-center"><input type="number" min="0" value="${Number(r.efectivos) || 0}" onchange="updateSCIResourceField('${r.id}', 'efectivos', this.value)" class="w-14 text-xs font-extrabold text-center bg-slate-50 border border-slate-200 rounded px-1 py-1" /></td>
-          <td class="py-2.5 px-4"><input type="text" value="${escapeHTML(r.sector || '')}" onchange="updateSCIResourceField('${r.id}', 'sector', this.value)" class="w-40 text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1" /></td>
-          <td class="py-2.5 px-4">${stSelect}</td>
-          <td class="py-2.5 px-4 text-right"><button type="button" onclick="removeSCIResource('${r.id}')" class="text-rose-600 hover:underline font-bold">✕</button></td>
-        </tr>`;
-      }).join('');
+      if (tbody && empty) {
+        if (!recursos.length) {
+          tbody.innerHTML = '';
+          empty.classList.remove('hidden');
+        } else {
+          empty.classList.add('hidden');
+          const estadosTacticos = ['En Camino', 'Trabajando', 'Base Espera', 'Relevo', 'Retirado'];
+          tbody.innerHTML = recursos.map(r => {
+            const isRet = r.estadoTactico === 'Retirado';
+            const rowCls = isRet ? 'bg-slate-100/80 opacity-60' : 'hover:bg-slate-50';
+            const stSelect = `<select onchange="updateSCIResourceField('${r.id}', 'estadoTactico', this.value)" class="text-xs font-extrabold rounded-lg px-2 py-1 border ${isRet ? 'bg-slate-200 text-slate-600' : (r.estadoTactico === 'Trabajando' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-amber-50 text-amber-900 border-amber-300')}">${estadosTacticos.map(st => `<option value="${st}" ${r.estadoTactico === st ? 'selected' : ''}>${st}</option>`).join('')}</select>`;
+            return `<tr class="${rowCls}">
+              <td class="py-2.5 px-4 font-mono font-bold text-slate-700">${escapeHTML(r.horaArribo)} hs</td>
+              <td class="py-2.5 px-4 font-black text-slate-900">${escapeHTML(r.interno)}</td>
+              <td class="py-2.5 px-4 font-semibold text-slate-700">${escapeHTML(r.tipo)}</td>
+              <td class="py-2.5 px-4 font-bold text-slate-800">${escapeHTML(r.dependencia)}</td>
+              <td class="py-2.5 px-4"><input type="text" value="${escapeHTML(r.oficial || '')}" onchange="updateSCIResourceField('${r.id}', 'oficial', this.value)" class="w-32 text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1" /></td>
+              <td class="py-2.5 px-3 text-center"><input type="number" min="0" value="${Number(r.efectivos) || 0}" onchange="updateSCIResourceField('${r.id}', 'efectivos', this.value)" class="w-14 text-xs font-extrabold text-center bg-slate-50 border border-slate-200 rounded px-1 py-1" /></td>
+              <td class="py-2.5 px-4"><input type="text" value="${escapeHTML(r.sector || '')}" onchange="updateSCIResourceField('${r.id}', 'sector', this.value)" class="w-40 text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1" /></td>
+              <td class="py-2.5 px-4">${stSelect}</td>
+              <td class="py-2.5 px-4 text-right"><button type="button" onclick="removeSCIResource('${r.id}')" class="text-rose-600 hover:underline font-bold">✕</button></td>
+            </tr>`;
+          }).join('');
+        }
+      }
+
+      renderSCIBitacora();
+      const viewSciEl = document.getElementById('view-sci');
+      if (viewSciEl && !viewSciEl.classList.contains('hidden')) {
+        initSCILeafletMap();
+        setTimeout(() => { if (sciLeafletMap) sciLeafletMap.invalidateSize(); }, 80);
+      }
     }
+
     function copySCITelegramReport() {
-      const recursos = Array.isArray(sciState.recursos) ? sciState.recursos : [];
+      ensureSCIDefaults();
+      const recursos = sciState.recursos;
       const activos = recursos.filter(r => r.estadoTactico !== 'Retirado');
       const sumEf = activos.reduce((acc, r) => acc + (Number(r.efectivos) || 0), 0);
-      const lines = [`*PUESTO COMANDO (SCI) - REPORTE DE ESCENA*`, `*Incidente:* ${sciState.caratula || 'A confirmar'}`, `*QTH:* ${sciState.qth || '-'}`, `*C.I.:* ${sciState.ci || '-'} | *Canal:* ${sciState.canal || '-'}`, `*Totales Activos:* ${activos.length} móviles | ${sumEf} efectivos`, ''];
+      const lines = [
+        `*PUESTO COMANDO (SCI) - REPORTE DE ESCENA*`,
+        `*Incidente:* ${sciState.caratula || 'A confirmar'} (${sciState.nivelAlarma || '1ra Alarma'})`,
+        `*QTH:* ${sciState.qth || '-'}`,
+        `*C.I.:* ${sciState.ci || '-'} | *Canal:* ${sciState.canal || '-'}`,
+        sciState.pcUbicacion ? `*Ubicación PC:* ${sciState.pcUbicacion}` : '',
+        sciState.areaEspera ? `*Área Espera / ACV:* ${sciState.areaEspera}` : '',
+        sciState.riesgos ? `*Riesgos / Suministros:* ${sciState.riesgos}` : '',
+        `*Totales Activos:* ${activos.length} móviles | ${sumEf} efectivos`,
+        ''
+      ].filter((v, idx, arr) => v !== '' || idx === arr.length - 1);
+
       activos.forEach(r => lines.push(`• *${r.interno}* (${r.tipo} - ${r.dependencia}) | A/C: ${r.oficial || '-'} (${r.efectivos} ef.) | Sector: ${r.sector || '-'} [${r.estadoTactico}]`));
+
+      const frentes = (sciState.mapItems || []).filter(m => m.kind === 'polyline');
+      if (frentes.length) {
+        lines.push('', `*Frentes de Intervención Trazados (${frentes.length}):*`);
+        frentes.forEach(f => lines.push(`• ${f.label}`));
+      }
+
+      if (sciState.bitacora.length) {
+        lines.push('', `*Últimas Novedades PC:*`);
+        sciState.bitacora.slice(0, 5).forEach(b => lines.push(`• [${b.hora} hs] ${b.texto}`));
+      }
+
       const txt = lines.join(NL).trim();
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => showToast('Parte SCI copiado para Telegram')).catch(() => fallbackCopyText(txt));
       else fallbackCopyText(txt);
     }
+
     function exportSCIExcel() {
       if (!window.XLSX) { showToast('Librería Excel no disponible'); return; }
-      const recursos = Array.isArray(sciState.recursos) ? sciState.recursos : [];
+      ensureSCIDefaults();
+      const recursos = sciState.recursos;
       const activos = recursos.filter(r => r.estadoTactico !== 'Retirado');
       const fechaStr = formatDisplayDate(getLocalDateString(new Date()));
       const ws1Rows = [
         ['PUESTO COMANDO (SCI) — PLANILLA OPERATIVA DE INTERVENCIÓN', '', '', '', '', '', '', ''],
-        ['Fecha:', fechaStr, 'Carátula:', sciState.caratula || '-', 'QTH:', sciState.qth || '-', '', ''],
-        ['Comandante (C.I.):', sciState.ci || '-', 'Canal / Frecuencia:', sciState.canal || '-', '', '', '', ''],
+        ['Fecha:', fechaStr, 'Carátula:', sciState.caratula || '-', 'QTH:', sciState.qth || '-', 'Alarma:', sciState.nivelAlarma || '-'],
+        ['Comandante (C.I.):', sciState.ci || '-', 'Canal / Frecuencia:', sciState.canal || '-', 'Ubicación PC:', sciState.pcUbicacion || '-', 'Área Espera:', sciState.areaEspera || '-'],
+        ['Staff Op./Seg.:', sciState.staff || '-', 'Riesgos / Suministros:', sciState.riesgos || '-', '', '', '', ''],
         [],
-        ['HORA ARRIBO', 'INTERNO / RECURSO', 'TIPO DE RECURSO', 'DEPENDENCIA / INSTITUCIÓN', 'OFICIAL A CARGO', 'EFECTIVOS', 'SECTOR / TAREA', 'ESTADO TÁCTICO']
+        ['HORA ARRIBO', 'INTERNO / RECURSO', 'TIPO DE RECURSO', 'DEPENDENCIA / INSTITUCIÓN', 'OFICIAL A CARGO', 'EFECTIVOS', 'SECTOR / FRENTE', 'ESTADO TÁCTICO']
       ];
       recursos.forEach(r => ws1Rows.push([r.horaArribo || '-', r.interno, r.tipo, r.dependencia, r.oficial || '-', Number(r.efectivos) || 0, r.sector || '-', r.estadoTactico]));
       const totalEfectivosActivos = activos.reduce((acc, r) => acc + (Number(r.efectivos) || 0), 0);
       ws1Rows.push([], ['TOTALES EN ESCENA (ACTIVOS)', `${activos.length} móviles`, '', '', '', totalEfectivosActivos, '', '']);
+
       const wb = window.XLSX.utils.book_new();
       const ws1 = window.XLSX.utils.aoa_to_sheet(ws1Rows);
       ws1['!cols'] = [{ wch: 14 }, { wch: 22 }, { wch: 22 }, { wch: 32 }, { wch: 22 }, { wch: 12 }, { wch: 26 }, { wch: 18 }];
       window.XLSX.utils.book_append_sheet(wb, ws1, 'Puesto Comando');
+
+      if (sciState.bitacora.length || sciState.mapItems.length) {
+        const ws2Rows = [['HORA / TIPO', 'DETALLE / ELEMENTO TÁCTICO', 'COORDENADAS / OBSERVACIÓN']];
+        sciState.bitacora.forEach(b => ws2Rows.push([`${b.hora} hs`, 'Bitácora PC', b.texto]));
+        sciState.mapItems.forEach(m => ws2Rows.push([m.type.toUpperCase(), m.label, m.lat ? `${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}` : `${(m.points || []).length} vértices`]));
+        const ws2 = window.XLSX.utils.aoa_to_sheet(ws2Rows);
+        ws2['!cols'] = [{ wch: 18 }, { wch: 34 }, { wch: 50 }];
+        window.XLSX.utils.book_append_sheet(wb, ws2, 'Bitácora y Mapa');
+      }
+
       const fname = `Puesto_Comando_SCI_${getLocalDateString(new Date())}.xlsx`;
       window.XLSX.writeFile(wb, fname);
       showToast(`Excel SCI descargado: ${fname}`);
