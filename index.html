@@ -649,6 +649,7 @@
               <button type="button" onclick="setRapidoStatusFilter('fs')" id="rap-filter-fs" class="px-2 py-1 rounded-md text-[11px] font-bold text-rose-700">Solo F/S</button>
             </div>
             <button type="button" onclick="openRapidoSelectorModal()" id="btn-rapido-selector" title="Elegir qué zonas, estaciones, tipos o móviles específicos mostrar" class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-1">👁️ Elegir Unidades <span id="rapido-sel-badge" class="hidden px-1.5 py-0.2 rounded bg-white text-indigo-800 text-[10px] font-black">Filtrado</span></button>
+            <button type="button" onclick="toggleRapidoCardScale()" id="btn-rapido-scale" title="Alternar tamaño amplio / compacto de móviles" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200">🔍 Amplio</button>
             <button type="button" onclick="ordenarFlotaPorPrioridadOperativa()" title="Ordenar por dependencia oficial y prioridad operativa" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200">⚡ Orden Oficial</button>
             <button type="button" onclick="openNovedadModal()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-sm">+ Novedad / Despacho</button>
           </div>
@@ -675,7 +676,7 @@
           </div>
         </div>
         <div id="rapido-resumen-bar" class="bg-slate-900 text-white px-3 py-2 rounded-xl shadow-sm border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]"></div>
-        <div id="tablero-rapido-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2 items-start"></div>
+        <div id="tablero-rapido-grid" class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3 items-start"></div>
       </section>
 
       <!-- VISTA 9: NOVEDADES Y DIRECTIVAS -->
@@ -4518,7 +4519,7 @@
       const s = String(raw || '').trim();
       const hpMatch = s.match(/^(.*?)\s*-?\s*MOTOR.*?\s*(\d+\s*HP)/i);
       if (hpMatch) return `${hpMatch[1].trim()} (${hpMatch[2].replace(/\s+/g, '').toUpperCase()})`;
-      return s.length > 20 ? s.slice(0, 19) + '…' : s;
+      return s.length > 32 ? s.slice(0, 31) + '…' : s;
     }
 
     function getCompactCategoryShortTag(cat) {
@@ -4826,6 +4827,14 @@
       </details>`;
     }
 
+    window.__rapidoCardScale = 'wide';
+    function toggleRapidoCardScale() {
+      window.__rapidoCardScale = window.__rapidoCardScale === 'wide' ? 'compact5' : 'wide';
+      const btn = document.getElementById('btn-rapido-scale');
+      if (btn) btn.textContent = window.__rapidoCardScale === 'wide' ? '🔍 Amplio' : '📐 5 Col.';
+      renderTableroRapido();
+    }
+
     function renderTableroRapido() {
       const grid = document.getElementById('tablero-rapido-grid');
       if (!grid) return;
@@ -4834,9 +4843,12 @@
       const q = (document.getElementById('rapido-search')?.value || '').trim().toLowerCase();
       syncRapidoQuickCatBarUI();
       const zonas = getTableroRapidoZonas().filter(z => !rapidoVisConfig.hiddenZones.includes(z.key));
-      const xlColsMap = { 1: 'xl:grid-cols-1', 2: 'xl:grid-cols-2', 3: 'xl:grid-cols-3', 4: 'xl:grid-cols-4', 5: 'xl:grid-cols-5' };
-      const xlColClass = xlColsMap[zonas.length] || 'xl:grid-cols-5';
-      grid.className = `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${xlColClass} gap-2 items-start`;
+      const scaleMode = window.__rapidoCardScale || 'wide';
+      const xlColsMap = scaleMode === 'compact5'
+        ? { 1: 'xl:grid-cols-1', 2: 'xl:grid-cols-2', 3: 'xl:grid-cols-3', 4: 'xl:grid-cols-4', 5: 'xl:grid-cols-5' }
+        : { 1: 'xl:grid-cols-1', 2: 'xl:grid-cols-2', 3: 'xl:grid-cols-3', 4: 'xl:grid-cols-2 2xl:grid-cols-4', 5: 'xl:grid-cols-2 2xl:grid-cols-3' };
+      const xlColClass = xlColsMap[zonas.length] || (scaleMode === 'compact5' ? 'xl:grid-cols-5' : 'xl:grid-cols-2 2xl:grid-cols-3');
+      grid.className = `grid grid-cols-1 md:grid-cols-2 ${xlColClass} gap-3 items-start`;
 
       let globalDot = 0, globalDisp = 0, globalQth = 0;
 
@@ -4912,7 +4924,8 @@
             const shortLabel = formatCompactInterno(u.interno);
             const fullTooltip = `${u.interno} [${cat}] (${estName}) — ${st.estado}: ${st.motivo}`;
 
-            return `<div class="rounded border ${cls} flex items-center justify-between gap-0.5 min-w-0 px-1 py-0.5" style="font-size: 10.5px;">
+            const chipFontPx = (window.__rapidoCardScale || 'wide') === 'compact5' ? '11px' : '12.5px';
+            return `<div class="rounded-md border ${cls} flex items-center justify-between gap-1.5 min-w-0 px-2 py-1 shadow-2xs" style="font-size: ${chipFontPx};">
               <button type="button"
                 draggable="true"
                 data-unit-id="${u.id}"
@@ -4924,16 +4937,16 @@
                 ondrop="handleUnitDrop(event, '${u.id}', this.dataset.containerKey, 'rapido', this.dataset.defaultBase, true)"
                 onclick="handleQuickUnitChipClick('${u.id}', '${safeEstName}', '${escapeHTML(st.estado)}')"
                 title="${escapeHTML(fullTooltip)}"
-                class="unit-draggable font-extrabold hover:brightness-95 transition-all flex items-center justify-between gap-1 min-w-0 flex-1 text-left">
-                <span class="truncate"><span class="text-[9px] font-black opacity-75 mr-0.5">${catTag}</span>${isQth ? '🟠 ' : ''}${escapeHTML(shortLabel)}</span>
-                ${crewCount > 0 ? `<span class="text-[9px] font-black px-1 rounded bg-amber-600 text-white shrink-0">${crewCount}</span>` : ''}
+                class="unit-draggable font-extrabold hover:brightness-95 transition-all flex items-center justify-between gap-1.5 min-w-0 flex-1 text-left leading-snug">
+                <span class="truncate"><span class="text-[10px] font-black px-1 py-0.5 rounded bg-slate-900/10 mr-1">${catTag}</span>${isQth ? '🟠 ' : ''}${escapeHTML(shortLabel)}</span>
+                ${crewCount > 0 ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-600 text-white shrink-0">${crewCount}</span>` : ''}
               </button>
               <select
                 onclick="event.stopPropagation()"
                 onmousedown="event.stopPropagation()"
                 onchange="event.stopPropagation(); setUnitCategoriaOverride('${u.id}', this.value)"
                 title="Cambiar categoría de ${escapeHTML(u.interno)} (actual: ${escapeHTML(cat)})"
-                class="text-[8.5px] font-black px-0.5 py-0 rounded border ${cat === 'RESTO / OTRAS' ? 'border-amber-500 bg-amber-200 text-amber-950' : 'border-slate-300 bg-white/90 text-slate-800'} shrink-0 cursor-pointer">
+                class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${cat === 'RESTO / OTRAS' ? 'border-amber-500 bg-amber-200 text-amber-950' : 'border-slate-300 bg-white/95 text-slate-800'} shrink-0 cursor-pointer">
                 ${['', ...CATEGORIAS_ORDEN_FLOTA].map(c => `<option value="${escapeHTML(c)}" ${normalizarCategoriaManual(u.categoriaOverride||'')===c?'selected':''}>${c ? getCompactCategoryShortTag(c) : 'AUTO'}</option>`).join('')}
               </select>
             </div>`;
@@ -4944,27 +4957,27 @@
           const heavyChipsHTML = heavyPairs.map(renderChip).join('');
           const lightChipsHTML = lightPairs.map(renderChip).join('');
 
+          const subGridCls = (window.__rapidoCardScale || 'wide') === 'compact5' ? 'grid-cols-1 sm:grid-cols-2 gap-1' : 'grid-cols-1 sm:grid-cols-2 gap-1.5';
           const chipsSectionHTML = (heavyPairs.length > 0 && lightPairs.length > 0)
-            ? `<div class="grid grid-cols-3 gap-1 min-h-[22px]">${heavyChipsHTML}</div>
-               <div class="border-t border-slate-300/80 my-1"></div>
-               <div class="grid grid-cols-3 gap-1 min-h-[22px]">${lightChipsHTML}</div>`
-            : `<div class="grid grid-cols-3 gap-1 min-h-[22px]">${orderedEstPairs.map(renderChip).join('')}</div>`;
+            ? `<div class="grid ${subGridCls} min-h-[26px]">${heavyChipsHTML}</div>
+               <div class="border-t border-slate-300/80 my-1.5"></div>
+               <div class="grid ${subGridCls} min-h-[26px]">${lightChipsHTML}</div>`
+            : `<div class="grid ${subGridCls} min-h-[26px]">${orderedEstPairs.map(renderChip).join('')}</div>`;
 
           const dropdownHTML = buildEstacionPersonalDropdownHTML(estName, orderedEstPairs, pStats);
 
           return `<div data-container-key="${safeEstKey}" data-default-base="${safeEstName}"
             ondragover="handleContainerDragOver(event, this.dataset.containerKey)"
             ondrop="handleContainerDrop(event, '${safeZoneKey}', 'rapido', this.dataset.defaultBase)"
-            style="padding: 6px 8px; margin-bottom: 4px;"
-            class="rounded-lg border border-slate-200/90 bg-slate-50/80 space-y-1 transition-colors">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[10.5px] font-extrabold uppercase tracking-tight text-slate-800 truncate" title="${safeEstName}">${escapeHTML(getCleanDisplayDependencyName(estName))}</span>
+            class="rounded-xl border border-slate-200/90 bg-slate-50/80 p-2.5 mb-2 space-y-1.5 transition-colors">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-xs font-extrabold uppercase tracking-tight text-slate-900 truncate" title="${safeEstName}">${escapeHTML(getCleanDisplayDependencyName(estName))}</span>
               <div class="flex items-center gap-1 shrink-0">
-                <span class="text-[9.5px] font-extrabold px-1.5 py-0.2 rounded bg-sky-50 text-sky-950 border border-sky-200" title="Dotación ${activeTurnoGuardia}">👷 ${pStats.disp}/${pStats.totalDotacion}</span>
-                <button type="button" onclick="openGuardiaEstacionModal('${safeEstName}')" class="text-[9.5px] font-extrabold px-1.5 py-0.2 rounded bg-blue-600 text-white hover:bg-blue-700">Dot.</button>
-                <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded bg-emerald-600 text-white" title="Totales estación (Para Servicio / Total)">${dispCount}/${orderedEstPairs.length}</span>
-                ${qthUnitCount > 0 ? `<span class="text-[9.5px] font-extrabold px-1 py-0.2 rounded bg-amber-500 text-white">${qthUnitCount} QTH</span>` : ''}
-                ${fsCount > 0 ? `<span class="text-[9.5px] font-extrabold px-1 py-0.2 rounded bg-rose-600 text-white">${fsCount} F/S</span>` : ''}
+                <span class="text-[10.5px] font-extrabold px-1.5 py-0.5 rounded bg-sky-50 text-sky-950 border border-sky-200" title="Dotación ${activeTurnoGuardia}">👷 ${pStats.disp}/${pStats.totalDotacion}</span>
+                <button type="button" onclick="openGuardiaEstacionModal('${safeEstName}')" class="text-[10.5px] font-extrabold px-1.5 py-0.5 rounded bg-blue-600 text-white hover:bg-blue-700">Dot.</button>
+                <span class="text-[10.5px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-600 text-white" title="Totales estación (Para Servicio / Total)">${dispCount}/${orderedEstPairs.length}</span>
+                ${qthUnitCount > 0 ? `<span class="text-[10.5px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500 text-white">${qthUnitCount} QTH</span>` : ''}
+                ${fsCount > 0 ? `<span class="text-[10.5px] font-extrabold px-1.5 py-0.5 rounded bg-rose-600 text-white">${fsCount} F/S</span>` : ''}
               </div>
             </div>
             ${chipsSectionHTML}
